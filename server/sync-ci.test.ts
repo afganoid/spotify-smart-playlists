@@ -68,6 +68,12 @@ describe('scheduled sync', () => {
     expect(options.fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a target that is also one of the extra sources', async () => {
+    const options = setup([{ ...list, extraSourceIds: ['target'] }]);
+    await expect(runSync({ ...options, env })).rejects.toThrow('distinct, existing targets');
+    expect(options.fetcher).not.toHaveBeenCalled();
+  });
+
   it('returns an error when syncAll reports a playlist failure', async () => {
     const options = setup([list]);
     options.fetcher

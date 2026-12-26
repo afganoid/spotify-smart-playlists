@@ -1,5 +1,6 @@
 import { DATE_UNITS, FIELD_LABELS, LIMIT_UNITS, SORT_LABELS, opsFor } from '../src/lib/labels';
 import { isRelativeDateOp, TOP_RANGES } from '../src/lib/rules';
+import { MAX_SOURCES } from '../src/lib/types';
 
 export const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const spotifyId = (value) => typeof value === 'string' && /^[\w-]+$/.test(value);
@@ -19,6 +20,8 @@ const isLimit = (limit, unit = 'tracks') =>
   hasKey(LIMIT_UNITS, unit) && (limit === null ||
     (Number.isFinite(limit) && limit > 0 && (unit !== 'tracks' || Number.isInteger(limit))));
 export const isList = (list) => list && text(list.id) && text(list.name) && spotifyId(list.sourceId) &&
+  (list.extraSourceIds === undefined || (Array.isArray(list.extraSourceIds) &&
+    list.extraSourceIds.length < MAX_SOURCES && list.extraSourceIds.every(spotifyId))) &&
   isMatch(list.match) && hasKey(SORT_LABELS, list.sort) && isLimit(list.limit, list.limitUnit) &&
   (list.targetId == null || spotifyId(list.targetId)) &&
   Array.isArray(list.rules) && list.rules.every(isRule);

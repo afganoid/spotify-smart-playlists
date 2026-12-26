@@ -1,5 +1,5 @@
 import { evaluate } from './rules';
-import { LIKED_ID, type ModeData, type MusicProvider, type SmartPlaylist, type TopRange, type Track } from './types';
+import { LIKED_ID, sourceIds, type ModeData, type MusicProvider, type SmartPlaylist, type TopRange, type Track } from './types';
 
 export interface DemoLibrary {
   catalog: Track[];
@@ -193,8 +193,9 @@ export function addToDemoPlaylist(library: DemoLibrary, playlistId: string, trac
 export function previewDemoTrack(library: DemoLibrary, sourceId: string, track: Track, smart: SmartPlaylist[]): SmartPlaylist[] {
   const next = addToDemoPlaylist(library, sourceId, track);
   if (!next.playlists.some((p) => p.id === sourceId)) return [];
-  const tracks = demoTracks(next, sourceId);
-  return smart.filter((list) => list.sourceId === sourceId && evaluate(tracks, list).some((t) => t.id === track.id));
+  const read = (id: string) => (next.playlists.some((p) => p.id === id) ? demoTracks(next, id) : []);
+  return smart.filter((list) =>
+    sourceIds(list).includes(sourceId) && evaluate(sourceIds(list).flatMap(read), list).some((t) => t.id === track.id));
 }
 
 export function createDemoProvider(

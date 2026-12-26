@@ -5,6 +5,7 @@ import { refreshSpotifyTokens } from '../src/lib/auth';
 import { emptyPlayHistory, normalizePlayHistory } from '../src/lib/plays';
 import { createSpotifyProvider, SpotifyError } from '../src/lib/spotify';
 import { syncAll } from '../src/lib/sync';
+import { sourceIds } from '../src/lib/types';
 import { isList } from './playlist-definition.js';
 
 class ConfigurationError extends Error {}
@@ -26,7 +27,7 @@ export async function runSync({
     log('No smart playlists configured; nothing to sync.');
     return;
   }
-  if (lists.some((list) => !list.targetId || list.sourceId === list.targetId) ||
+  if (lists.some((list) => !list.targetId || sourceIds(list).includes(list.targetId)) ||
     new Set(lists.map((list) => list.targetId)).size !== lists.length ||
     new Set(lists.map((list) => list.id)).size !== lists.length) {
     throw new ConfigurationError('Sync in the web app and export again. Scheduled rules need unique playlist IDs and distinct, existing targets.');

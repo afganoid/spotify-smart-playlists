@@ -71,15 +71,23 @@ export interface Criteria {
 
 export const LIKED_ID = 'liked';
 
+export const MAX_SOURCES = 3;
+
 export interface SmartPlaylist extends Criteria {
   id: string;
   name: string;
   sourceId: string;
+  /** Lists read besides `sourceId`, which stays apart so that rules saved with a single source keep working. */
+  extraSourceIds?: string[];
   targetId?: string;
   lastSync?: string;
   trackCount?: number;
   error?: string;
 }
+
+/** Every list a smart playlist reads, in the order chosen. */
+export const sourceIds = ({ sourceId, extraSourceIds = [] }: Pick<SmartPlaylist, 'sourceId' | 'extraSourceIds'>) =>
+  [...new Set([sourceId, ...extraSourceIds])];
 
 export interface PlaylistInfo {
   id: string;
