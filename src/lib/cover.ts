@@ -6,6 +6,12 @@ export const COVER_SIZE = 640;
 /** Spotify's limit applies to the Base64 body it receives. */
 export const MAX_COVER_BYTES = 256 * 1024;
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+const OPENVERSE = 'https://api.openverse.org/v1/images/';
+const ITUNES = 'https://itunes.apple.com/search';
+const UNSPLASH = 'https://api.unsplash.com/search/photos';
+const PEXELS = 'https://api.pexels.com/v1/search';
+const RESULTS_PER_SOURCE = 20;
+export const PHOTOS_PER_PAGE = 4;
 const IMAGE_TIMEOUT_MS = 10_000;
 
 export type CoverMode = 'auto' | 'photo' | 'upload';
@@ -14,17 +20,50 @@ export interface Cover {
   mode: CoverMode;
   /** JPEG data URL. */
   image: string;
-  /** Wikimedia Commons page of the photo used. */
+  /** Page of the photo used, where its author and license are. */
   credit?: string;
   /** Spotify playlist that already has this image. */
   uploadedTo?: string;
 }
 
+export const SOURCES = {
+  openverse: 'Openverse',
+  itunes: 'iTunes / Tapas',
+  commons: 'Wikimedia',
+  unsplash: 'Unsplash',
+  pexels: 'Pexels',
+} as const;
+
+export type Source = keyof typeof SOURCES;
+
 export interface Photo {
   url: string;
+  /** Smaller version for the results grid, when the source has one. */
+  thumb?: string;
   title: string;
   page: string;
+  source: Source;
+  /** Author and license, as far as the source tells them. */
+  by: string;
 }
+
+/** API keys of one's own for the sources that need one; they never leave this browser except towards their source. */
+export interface PhotoKeys {
+  unsplash?: string;
+  pexels?: string;
+}
+
+export const readPhotoKeys = () =>
+  typeof localStorage === 'undefined' ? {} : load<PhotoKeys>('photoKeys', () => ({}));
+
+export const writePhotoKeys = (keys: PhotoKeys) => save('photoKeys', keys);
+
+/** The sources a search asks, in the order their results take turns. */
+export const activeSources = (keys: PhotoKeys): Source[] => [
+  'openverse', 'itunes', 'commons',
+  ...(keys.unsplash?.trim() ? ['unsplash' as const] : []),
+  ...(keys.pexels?.trim() ? ['pexels' as const] : []),
+];
 
 const key = (listId: string) => `cover.${listId}`;
 
@@ -93,32 +132,115 @@ export async function pickArtwork(tracks: Track[], artistImage?: MusicProvider['
   return covers.slice(0, covers.length >= 4 ? 4 : 1);
 }
 
-export async function searchPhotos(query: string, fetcher: typeof fetch = (...args) => fetch(...args)): Promise<Photo[]> {
-  const params = new URLSearchParams({
-    action: 'query',
-    generator: 'search',
-    gsrsearch: `${query} filetype:bitmap`,
-    gsrnamespace: '6',
-    gsrlimit: '6',
-    prop: 'imageinfo',
-    iiprop: 'url|mime',
-    iiurlwidth: String(COVER_SIZE),
-    format: 'json',
-    origin: '*',
+type Fetcher = typeof fetch;
+
+const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+async function getJson(fetcher: Fetcher, url: string, authorization?: string): Promise<any> {
+  const response = await fetcher(url, {
+    signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+    ...(authorization && { headers: { Authorization: authorization } }),
   });
-  const response = await fetcher(`${COMMONS}?${params}`).catch(() => null);
-  const data = await response?.json().catch(() => null);
+  const data = await response.json();
   // Wikimedia reports a busy search as an error inside a 200.
-  if (!response?.ok || !data || data.error) throw new Error('Wikimedia no respondió. Vuelve a intentar en unos segundos.');
-  return Object.values<any>(data.query?.pages ?? {})
-    .sort((a, b) => a.index - b.index)
-    .flatMap((page) => {
-      const info = page.imageinfo?.[0];
-      return info?.thumburl && ['image/jpeg', 'image/png'].includes(info.mime)
-        ? [{ url: info.thumburl, title: page.title.replace(/^File:|\.\w+$/g, ''), page: info.descriptionurl }]
-        : [];
-    })
-    .slice(0, 4);
+  if (!response.ok || !data || data.error) throw new Error(`HTTP ${response.status}`);
+  return data;
+}
+
+const SEARCHES: Record<Source, (query: string, keys: PhotoKeys, fetcher: Fetcher) => Promise<Omit<Photo, 'source'>[]>> = {
+  async openverse(query, _keys, fetcher) {
+    const params = new URLSearchParams({ q: query, page_size: String(RESULTS_PER_SOURCE), mature: 'false' });
+    const data = await getJson(fetcher, `${OPENVERSE}?${params}`);
+    // The thumbnail is served with CORS, which not every original host does.
+    return (data.results ?? []).flatMap((r: any) => (r.thumbnail ? [{
+      url: r.thumbnail,
+      title: r.title || 'Sin título',
+      page: r.foreign_landing_url,
+      by: joined(r.creator, r.license && `${['cc0', 'pdm'].includes(r.license) ? '' : 'CC '}${r.license.toUpperCase()} ${r.license_version ?? ''}`.trim()),
+    }] : []));
+  },
+  async itunes(query, _keys, fetcher) {
+    const params = new URLSearchParams({ term: query, entity: 'album', limit: String(RESULTS_PER_SOURCE) });
+    const data = await getJson(fetcher, `${ITUNES}?${params}`);
+    return (data.results ?? []).flatMap((r: any) => (r.artworkUrl100 ? [{
+      url: r.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.'),
+      title: joined(r.artistName, r.collectionName),
+      page: r.collectionViewUrl,
+      by: joined(r.artistName, r.copyright),
+    }] : []));
+  },
+  async commons(query, _keys, fetcher) {
+    const params = new URLSearchParams({
+      action: 'query',
+      generator: 'search',
+      gsrsearch: `${query} filetype:bitmap`,
+      gsrnamespace: '6',
+      gsrlimit: String(RESULTS_PER_SOURCE),
+      prop: 'imageinfo',
+      iiprop: 'url|mime|extmetadata',
+      iiextmetadatafilter: 'Artist|LicenseShortName',
+      iiurlwidth: String(COVER_SIZE),
+      format: 'json',
+      origin: '*',
+    });
+    const data = await getJson(fetcher, `${COMMONS}?${params}`);
+    return Object.values<any>(data.query?.pages ?? {})
+      .sort((a, b) => a.index - b.index)
+      .flatMap((page) => {
+        const info = page.imageinfo?.[0];
+        if (!info?.thumburl || !['image/jpeg', 'image/png'].includes(info.mime)) return [];
+        const { Artist, LicenseShortName } = info.extmetadata ?? {};
+        return [{
+          url: info.thumburl,
+          title: page.title.replace(/^File:|\.\w+$/g, ''),
+          page: info.descriptionurl,
+          // The author comes as HTML.
+          by: joined(Artist?.value.replace(/<[^>]*>/g, '').trim(), LicenseShortName?.value),
+        }];
+      });
+  },
+  async unsplash(query, keys, fetcher) {
+    const params = new URLSearchParams({ query, per_page: String(RESULTS_PER_SOURCE), content_filter: 'high' });
+    const data = await getJson(fetcher, `${UNSPLASH}?${params}`, `Client-ID ${keys.unsplash!.trim()}`);
+    return (data.results ?? []).map((r: any) => ({
+      url: r.urls.regular,
+      thumb: r.urls.small,
+      title: r.alt_description || 'Sin título',
+      page: r.links.html,
+      by: joined(r.user?.name, 'Licencia Unsplash'),
+    }));
+  },
+  async pexels(query, keys, fetcher) {
+    const params = new URLSearchParams({ query, per_page: String(RESULTS_PER_SOURCE) });
+    const data = await getJson(fetcher, `${PEXELS}?${params}`, keys.pexels!.trim());
+    return (data.photos ?? []).map((r: any) => ({
+      url: r.src.large,
+      thumb: r.src.medium,
+      title: r.alt || 'Sin título',
+      page: r.url,
+      by: joined(r.photographer, 'Licencia Pexels'),
+    }));
+  },
+};
+
+/** Asks every source at once. Their results take turns; only all of them failing is an error. */
+export async function searchPhotos(query: string, keys: PhotoKeys = {}, fetcher: Fetcher = (...args) => fetch(...args)) {
+  const sources = activeSources(keys);
+  const answers = await Promise.allSettled(sources.map(async (source) =>
+    (await SEARCHES[source](query, keys, fetcher)).map((photo): Photo => ({ ...photo, source }))));
+  const failed = sources.filter((_, i) => answers[i].status === 'rejected');
+  if (failed.length === sources.length) throw new Error('Ninguna fuente de fotos respondió. Vuelve a intentar en unos segundos.');
+  const lists = answers.map((answer) => (answer.status === 'fulfilled' ? answer.value : []));
+  const turns = Math.max(...lists.map((list) => list.length));
+  const photos = Array.from({ length: turns }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
+  return { photos, failed };
+}
+
+/** The requested page, or the last one when there are fewer. */
+export function pageOf<T>(items: T[], page: number) {
+  const pages = Math.max(1, Math.ceil(items.length / PHOTOS_PER_PAGE));
+  const current = Math.min(Math.max(page, 0), pages - 1);
+  return { page: current, pages, items: items.slice(current * PHOTOS_PER_PAGE, (current + 1) * PHOTOS_PER_PAGE) };
 }
 
 function loadImage(url: string) {

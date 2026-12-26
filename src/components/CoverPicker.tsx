@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { pickArtwork, renderCover, renderUpload, searchPhotos, type Cover, type CoverMode, type Photo } from '../lib/cover';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
+import { PhotoResults } from './PhotoResults';
 import type { MusicProvider, Track } from '../lib/types';
 
 export interface CoverChoice {
@@ -29,7 +30,9 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
   const [photoImage, setPhotoImage] = useState<string>();
   const [upload, setUpload] = useState(saved?.mode === 'upload' ? saved.image : undefined);
   const [query, setQuery] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<Photo[]>();
+  const [found, setFound] = useState<Awaited<ReturnType<typeof searchPhotos>>>();
+  const [keys, setKeys] = useState<PhotoKeys>(readPhotoKeys);
+  const latestSearch = useRef(0);
   const [working, setWorking] = useState(false);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
@@ -77,17 +80,26 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
     onChange({ busy, cover: image && !busy ? { mode, image, credit } : undefined });
   }, [mode, image, busy, credit, onChange]);
 
-  const search = async () => {
+  const search = useCallback(async () => {
+    const turn = ++latestSearch.current;
     setSearching(true);
     setError('');
     try {
-      setPhotos(await searchPhotos((query ?? suggestion).trim()));
+      const result = await searchPhotos((query ?? suggestion).trim(), keys);
+      if (turn === latestSearch.current) setFound(result);
     } catch (e) {
-      setPhotos(undefined);
+      if (turn !== latestSearch.current) return;
+      setFound(undefined);
       setError((e as Error).message);
     } finally {
-      setSearching(false);
+      if (turn === latestSearch.current) setSearching(false);
     }
+  }, [query, suggestion, keys]);
+
+  const setKey = (source: keyof PhotoKeys, value: string) => {
+    const next = { ...keys, [source]: value };
+    writePhotoKeys(next);
+    setKeys(next);
   };
 
   const choose = async (file: File) => {
@@ -123,7 +135,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
             <div className="flex flex-wrap gap-2">
               <input
                 className="field flex-1"
-                aria-label="Buscar en Wikimedia Commons"
+                aria-label="Buscar fotos"
                 value={query ?? suggestion}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -136,19 +148,35 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
                 {searching ? 'Buscando…' : 'Buscar'}
               </button>
             </div>
-            {photos && (photos.length ? (
-              <div className="flex flex-wrap gap-2">
-                {photos.map((p) => (
-                  <button key={p.url} type="button" title={p.title} aria-label={p.title} aria-pressed={photo?.url === p.url} onClick={() => (setPhoto(p), setError(''))} className={`size-20 overflow-hidden rounded-md border-2 ${photo?.url === p.url ? 'border-accent' : 'border-line'}`}>
-                    <img src={p.url} alt="" crossOrigin="anonymous" className="size-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            ) : <p className="text-xs text-neutral-500">Sin fotos para esa búsqueda. Prueba con otras palabras, por ejemplo en inglés.</p>)}
+            {found && <PhotoResults {...found} keys={keys} selected={photo?.url} onSelect={(p) => (setPhoto(p), setError(''))} />}
             <p className="text-xs text-neutral-500">
-              Fotos de Wikimedia Commons; cada una tiene su licencia y autor.{' '}
+              Cada imagen tiene su autor y licencia.{' '}
               {credit && <a className="underline" href={credit} target="_blank" rel="noopener noreferrer">Ver la de esta foto</a>}
+              {photo?.by && ` (${photo.by})`}
             </p>
+            <details className="text-xs text-neutral-500">
+              <summary className="cursor-pointer">Más fuentes (Unsplash / Pexels)</summary>
+              <div className="mt-2 space-y-2">
+                {([['unsplash', 'Unsplash Access Key'], ['pexels', 'Pexels API Key']] as const).map(([source, label]) => (
+                  <input
+                    key={source}
+                    type="password"
+                    autoComplete="off"
+                    className="field w-full"
+                    aria-label={label}
+                    placeholder={label}
+                    value={keys[source] ?? ''}
+                    onChange={(e) => setKey(source, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      void search();
+                    }}
+                  />
+                ))}
+                <p>Opcional y gratis. La clave queda solo en este navegador; vuelve a buscar para usarla.</p>
+              </div>
+            </details>
           </>
         )}
         {mode === 'upload' && (
