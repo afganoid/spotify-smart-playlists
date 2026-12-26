@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { previewDemoTrack, type DemoLibrary } from '../lib/demo';
-import type { SmartPlaylist, Track } from '../lib/types';
+import { sourceIds, type SmartPlaylist, type Track } from '../lib/types';
 import { Modal } from './Modal';
 
 interface Props {
@@ -24,7 +24,7 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
   const available = library.catalog
     .filter((t) => !playlist.trackIds.includes(t.id))
     .sort((a, b) => a.artists[0].localeCompare(b.artists[0], 'es'));
-  const smartForSource = smart.filter((s) => s.sourceId === playlistId);
+  const smartForSource = smart.filter((s) => sourceIds(s).includes(playlistId));
   const preferred = smartForSource.find((s) => s.id === preferredSmartId);
   const destinations = (track: Track, lists: SmartPlaylist[]) => (lists.length ? previewDemoTrack(library, playlistId, track, lists) : []);
   const selected =

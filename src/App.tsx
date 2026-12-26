@@ -20,7 +20,7 @@ import { cooldownStore, spotifyFetch } from './lib/pacing';
 import { createSpotifyProvider } from './lib/spotify';
 import { load, save } from './lib/storage';
 import { syncAll, type SyncHooks } from './lib/sync';
-import { LIKED_ID, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
+import { LIKED_ID, sourceIds, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
 
 const POLL_MS = 30_000;
 /** Without a server the page is what syncs, and every round costs Spotify requests. */
@@ -470,7 +470,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
         ? d.smartPlaylists.map((s) =>
             // Sync fields may have changed while the editor was open.
             s.id === list.id
-              ? { ...s, name: list.name, sourceId: list.sourceId, match: list.match, rules: list.rules, sort: list.sort, limit: list.limit, limitUnit: list.limitUnit, error: undefined }
+              ? { ...s, name: list.name, sourceId: list.sourceId, extraSourceIds: list.extraSourceIds, match: list.match, rules: list.rules, sort: list.sort, limit: list.limit, limitUnit: list.limitUnit, error: undefined }
               : s,
           )
         : [...d.smartPlaylists, list],
@@ -698,7 +698,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
                   <h2 className="text-2xl font-bold">{selected?.name ?? source!.name}</h2>
                   {selected && (
                     <p className="mt-1 text-sm text-neutral-400">
-                      Desde <b>{sourceName(selected.sourceId)}</b> · {describeCriteria(selected)}
+                      Desde <b>{sourceIds(selected).map(sourceName).join(', ')}</b> · {describeCriteria(selected)}
                     </p>
                   )}
                 </div>

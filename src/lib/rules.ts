@@ -194,19 +194,23 @@ function applyLimit(tracks: Track[], limit: number, unit: Criteria['limitUnit'])
   return end === -1 ? tracks : tracks.slice(0, end);
 }
 
+/** A track listed twice counts once, in its first position, with its latest date added. */
+export function uniqueTracks(tracks: Track[]): Track[] {
+  const unique = new Map<string, Track>();
+  for (const track of tracks) {
+    const kept = unique.get(track.uri);
+    if (!kept || (addedTime(track) ?? 0) > (addedTime(kept) ?? 0)) unique.set(track.uri, track);
+  }
+  return [...unique.values()];
+}
+
 export function evaluate(
   tracks: Track[],
   { id = '', match, rules, sort, limit, limitUnit }: Criteria & { id?: string },
   now = new Date(),
 ): Track[] {
   if (rules.length === 0) return [];
-  // A track listed twice counts once, in its first position, with its latest date added.
-  const unique = new Map<string, Track>();
-  for (const track of tracks) {
-    const kept = unique.get(track.uri);
-    if (!kept || (addedTime(track) ?? 0) > (addedTime(kept) ?? 0)) unique.set(track.uri, track);
-  }
-  const matched = [...unique.values()].filter((track) => {
+  const matched = uniqueTracks(tracks).filter((track) => {
     const test = (rule: RuleNode) => matchesRule(track, rule, now);
     return match === 'all' ? rules.every(test) : rules.some(test);
   });

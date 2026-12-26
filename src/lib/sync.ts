@@ -1,6 +1,6 @@
 import { SpotifyError } from './errors';
-import { evaluate, isRuleComplete } from './rules';
-import type { LogEntry, MusicProvider, PlaylistInfo, SmartPlaylist, WritePlan } from './types';
+import { evaluate, isRuleComplete, uniqueTracks } from './rules';
+import { sourceIds, type LogEntry, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type Track, type WritePlan } from './types';
 
 /** Decides the cheapest write that turns `current` into `desired` (both lists of track URIs). */
 export function planSync(current: string[], desired: string[]): WritePlan {
@@ -14,6 +14,13 @@ export function planSync(current: string[], desired: string[]): WritePlan {
   const afterIncremental = [...current.filter((uri) => wanted.has(uri)), ...added];
   const incremental = present.size === current.length && same(afterIncremental, desired);
   return { strategy: incremental ? 'incremental' : 'replace', added, removed };
+}
+
+/** The tracks of all the lists together. Any of them failing fails the lot: a partial read would remove tracks. */
+export async function readSources(provider: MusicProvider, ids: string[], force?: boolean): Promise<Track[]> {
+  const lists: Track[][] = [];
+  for (const id of ids) lists.push(await provider.getTracks(id, force));
+  return uniqueTracks(lists.flat());
 }
 
 export type SyncPatch = Partial<Pick<SmartPlaylist, 'targetId' | 'lastSync' | 'trackCount' | 'error'>>;
@@ -42,8 +49,8 @@ async function syncOne(
   // A limited playlist list is incomplete: not being in it doesn't mean a playlist is gone.
   const partial = Boolean(provider.playlistLimit?.());
   const fresh = force || partial;
-  if (!partial && !playlists.has(list.sourceId)) {
-    throw new Error('La lista origen ya no está disponible. Edita la regla y elige otra.');
+  if (!partial && !sourceIds(list).every((id) => playlists.has(id))) {
+    throw new Error('Una lista origen ya no está disponible. Edita la regla y elige otra.');
   }
   if (list.rules.length === 0 || !list.rules.every(isRuleComplete)) {
     throw new Error('Hay reglas incompletas.');
@@ -53,7 +60,7 @@ async function syncOne(
     throw new Error('La playlist destino no está en tu biblioteca. Si la borraste, usa “Volver a crear”.');
   }
 
-  const source = await provider.getTracks(list.sourceId, fresh);
+  const source = await readSources(provider, sourceIds(list), fresh);
   // A failed lookup must stop here: matching without the data would empty the playlist.
   const desired = evaluate(provider.enrich ? await provider.enrich(source, list.rules, list.sort) : source, list);
   let { targetId } = list;

@@ -4,7 +4,8 @@ import { SpotifyError } from '../lib/errors';
 import { LIMIT_UNITS, SORT_LABELS } from '../lib/labels';
 import { attachPlayCounts, type PlayHistory } from '../lib/plays';
 import { completeRules, evaluate, isRuleComplete, parseLimit, ruleNeeds } from '../lib/rules';
-import type { LimitUnit, MusicProvider, PlaylistInfo, SmartPlaylist, SortKey, Track, RuleNode } from '../lib/types';
+import { readSources } from '../lib/sync';
+import { MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
 import { CoverPicker, type CoverChoice } from './CoverPicker';
 import { newRule, RuleList } from './RuleList';
 import { TrackTable } from './TrackTable';
@@ -51,15 +52,21 @@ export function RuleBuilder({ initial, sources, provider, playCounts, playCounts
     setLimitText(limitUnit === 'tracks' && limit ? String(limit) : raw);
     change({ limit, limitUnit });
   };
-  // Reloads the preview when the source list changes while the editor is open.
-  const chosen = sources.find((s) => s.id === list.sourceId);
-  const version = `${chosen?.total}:${chosen?.snapshotId}`;
+  const ids = sourceIds(list);
+  const sourceKey = ids.join();
+  const unchosen = sources.filter((s) => !ids.includes(s.id));
+  const changeSources = ([sourceId, ...extra]: string[]) => change({ sourceId, extraSourceIds: extra.length ? extra : undefined });
+  // Reloads the preview when a source list changes while the editor is open.
+  const version = ids
+    .map((id) => sources.find((s) => s.id === id))
+    .map((s) => `${s?.total}:${s?.snapshotId}`)
+    .join();
 
   useEffect(() => {
     if (paused) return;
     let cancelled = false;
-    const id = list.sourceId;
-    provider.getTracks(id).then(
+    const id = sourceKey;
+    readSources(provider, id.split(',')).then(
       (tracks) => !cancelled && setLoaded({ id, tracks }),
       (e: Error) => {
         if (cancelled) return;
@@ -68,9 +75,9 @@ export function RuleBuilder({ initial, sources, provider, playCounts, playCounts
       },
     );
     return () => void (cancelled = true);
-  }, [list.sourceId, provider, version, paused, onLoadError, revision]);
+  }, [sourceKey, provider, version, paused, onLoadError, revision]);
 
-  const raw = loaded?.id === list.sourceId ? loaded : null;
+  const raw = loaded?.id === sourceKey ? loaded : null;
   const needed = ruleNeeds(list.rules, list.sort);
   const needs = needed.genre || needed.ranges.length || (needed.playCount && !playCounts) ? JSON.stringify(needed) : '';
   const enriching = Boolean(needs && provider.enrich && raw && !raw.error);
@@ -100,7 +107,7 @@ export function RuleBuilder({ initial, sources, provider, playCounts, playCounts
   }, [source, list, needed.playCount, playCounts, previewError]);
   const artists = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.artists))].sort(), [source]);
   const genres = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.genres ?? []))].sort(), [source]);
-  const hasSource = sources.some((s) => s.id === list.sourceId);
+  const hasSource = ids.every((id) => sources.some((s) => s.id === id));
   const badLimit = limitText !== '' && parseLimit(limitText, list.limitUnit) === null;
   const valid = complete && list.name.trim() !== '' && hasSource && !badLimit;
   const era = eraLabel({ match: list.match, rules: completeRules(list.rules) }, preview);
@@ -121,21 +128,40 @@ export function RuleBuilder({ initial, sources, provider, playCounts, playCounts
             Nombre
             <input className="field" value={list.name} onChange={(e) => change({ name: e.target.value })} placeholder="Charly en los 80" autoFocus={focusName} />
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-neutral-400">
-            Lista origen
-            <select className="field" value={list.sourceId} onChange={(e) => change({ sourceId: e.target.value })}>
-              {!hasSource && (
-                <option value={list.sourceId} disabled>
-                  Elige una lista
-                </option>
-              )}
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.total})
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-neutral-400">
+            {ids.map((id, index) => {
+              const label = index ? `Lista origen ${index + 1}` : 'Lista origen';
+              return (
+                <div key={index} className="flex items-end gap-2">
+                  <label className="flex min-w-0 flex-1 flex-col gap-1">
+                    {label}
+                    <select className="field w-full" value={id} onChange={(e) => changeSources(ids.map((old, i) => (i === index ? e.target.value : old)))}>
+                      {!sources.some((s) => s.id === id) && (
+                        <option value={id} disabled>
+                          Elige una lista
+                        </option>
+                      )}
+                      {sources.map((s) => (
+                        <option key={s.id} value={s.id} disabled={s.id !== id && ids.includes(s.id)}>
+                          {s.name} ({s.total})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {index > 0 && (
+                    <button type="button" className="btn" aria-label={`Quitar ${label.toLowerCase()}`} onClick={() => changeSources(ids.filter((_, i) => i !== index))}>
+                      −
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {ids.length < MAX_SOURCES && unchosen.length > 0 && (
+              <button type="button" className="btn self-start" onClick={() => changeSources([...ids, unchosen[0].id])}>
+                + Agregar lista origen
+              </button>
+            )}
+          </div>
         </div>
 
         <RuleList match={list.match} rules={list.rules} withPopularity={withPopularity} onChange={change} />
@@ -226,7 +252,7 @@ export function RuleBuilder({ initial, sources, provider, playCounts, playCounts
           </span>
         )}
         <span className="text-sm text-neutral-400" role="status">
-          {previewError ?? (source ? hasRuleValue && `Vista previa: ${preview.length} de ${source.tracks.length} temas` : (raw ? 'Consultando datos para las reglas…' : 'Cargando lista origen…'))}
+          {previewError ?? (source ? hasRuleValue && `Vista previa: ${preview.length} de ${source.tracks.length} temas` : (raw ? 'Consultando datos para las reglas…' : ids.length > 1 ? 'Cargando listas origen…' : 'Cargando lista origen…'))}
         </span>
       </div>
       {(source || !hasRuleValue) && (
