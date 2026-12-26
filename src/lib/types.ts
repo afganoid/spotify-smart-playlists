@@ -109,7 +109,7 @@ export interface WritePlan {
 
 export interface MusicProvider {
   /** Includes the user's liked songs under LIKED_ID. */
-  listPlaylists(): Promise<PlaylistInfo[]>;
+  listPlaylists(force?: boolean): Promise<PlaylistInfo[]>;
   getTracks(playlistId: string, force?: boolean): Promise<Track[]>;
   /** Entries the last getTracks left out (local files, episodes, unavailable items). */
   otherItems?(playlistId: string): number;

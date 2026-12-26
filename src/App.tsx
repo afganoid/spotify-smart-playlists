@@ -22,6 +22,8 @@ import { syncAll, type SyncHooks } from './lib/sync';
 import { LIKED_ID, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
 
 const POLL_MS = 30_000;
+/** Without a server the page is what syncs, and every round costs Spotify requests. */
+const STATIC_SYNC_MS = 5 * 60_000;
 const LOG_LIMIT = 100;
 const DEMO_LIBRARY_KEY = 'demo.library';
 
@@ -274,11 +276,14 @@ export default function App({ loginError }: { loginError: Error | null }) {
     setPartialLibrary(false);
     setShown(null);
     void latestSync.current();
+    // Queued behind the load, so that the library shows even if syncing fails.
+    if (mode === 'spotify' && isStaticMode()) void latestSync.current(false, true);
   }, [mode, session]);
 
   useEffect(() => {
     if (sessionError || rateLimitUntil) return;
-    const timer = setInterval(() => void latestSync.current(), POLL_MS);
+    const auto = mode === 'spotify' && isStaticMode();
+    const timer = setInterval(() => void latestSync.current(false, auto), auto ? STATIC_SYNC_MS : POLL_MS);
     return () => clearInterval(timer);
   }, [mode, session, sessionError, rateLimitUntil]);
 
@@ -566,6 +571,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
           key={session}
           session={session}
           busy={busy}
+          onImported={() => mode === 'spotify' && void latestSync.current(false, true)}
           account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
         />
       </header>

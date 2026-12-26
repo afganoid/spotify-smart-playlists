@@ -28,6 +28,8 @@ La app arranca en **modo demo**, sin cuenta de Spotify.
 ## Límites
 
 - Spotify se sincroniza en el servidor cada 60 s, incluso con el navegador cerrado. «Desconectar», en el menú ☰, detiene la sincronización.
+- En GitHub Pages no hay servidor: la app sincroniza al abrirse, cada 5 minutos mientras sigue abierta y con
+  **Sincronizar ahora**.
 - El modo demo sigue guardando los datos en el navegador y se sincroniza cada 30 s mientras la app está abierta.
 - Las playlists inteligentes son espejo de sus reglas: los cambios hechos a mano en Spotify se sobrescriben.
 - El año es el de publicación del álbum (una remasterización puede tener un año posterior).
@@ -80,6 +82,10 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    usá **Exportar reglas** y reemplazá `smart-playlists.json` en `main` con el archivo descargado. Volvé a exportar
    y actualizar el archivo si cambiás, borrás o volvés a crear una lista. Si el repositorio es público, el JSON también
    lo es: incluye nombres, IDs de origen y destino y reglas, pero nunca credenciales.
+
+   El sitio incluye ese archivo al publicarse: un navegador nuevo, conectado a la misma cuenta, carga sus reglas solo.
+   Las que ya están guardadas en un navegador no se pisan, y las borradas no vuelven. Para pasar cambios de un
+   navegador a otro, usá **Importar reglas** en el menú **☰**: ahí gana el archivo. Borrar una lista no se propaga.
 4. En [Settings → Secrets and variables → Actions](https://github.com/doliaku/spotify-smart-playlists/settings/secrets/actions),
    creá dos **repository secrets**: `SPOTIFY_CLIENT_ID` con tu Client ID y `SPOTIFY_REFRESH_TOKEN` con lo que copia
    **Copiar token de renovación** (en el mismo menú; **Copiar Client ID** copia el otro valor). No pegues el token en el JSON, el historial ni en un comentario.

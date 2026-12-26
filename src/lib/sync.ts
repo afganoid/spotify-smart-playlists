@@ -96,7 +96,7 @@ export async function syncAll(
   hooks: SyncHooks,
   force = false,
 ): Promise<PlaylistInfo[]> {
-  const playlists = new Map((await provider.listPlaylists()).map((playlist) => [playlist.id, playlist]));
+  const playlists = new Map((await provider.listPlaylists(force)).map((playlist) => [playlist.id, playlist]));
   for (const list of lists) {
     try {
       await syncOne(provider, list, playlists, hooks, force);

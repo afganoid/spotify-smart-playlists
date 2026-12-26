@@ -306,9 +306,9 @@ export function createSpotifyProvider(
       return { id: me.id, name: me.display_name ?? me.id };
     },
 
-    listPlaylists() {
-      return once('playlists', async () => {
-        if (listed && Date.now() - listed.at < listTtlMs) return [...listed.playlists];
+    listPlaylists(force = false) {
+      return once(`playlists:${force}`, async () => {
+        if (!force && listed && Date.now() - listed.at < listTtlMs) return [...listed.playlists];
         const liked = await call('/me/tracks?limit=1');
         const result: PlaylistInfo[] = [{ id: LIKED_ID, name: 'Canciones que te gustan', total: liked.total }];
         let playlists: any[];
