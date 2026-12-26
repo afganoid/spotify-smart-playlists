@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddTrackModal } from './components/AddTrackModal';
 import { ConnectModal } from './components/ConnectModal';
+import { useGithubStatus } from './components/GithubModal';
 import { HeaderMenu } from './components/HeaderMenu';
 import { RuleBuilder } from './components/RuleBuilder';
 import { Sidebar, type Selection } from './components/Sidebar';
@@ -349,6 +350,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
   const sources = playlists.filter((p) => !managed.has(p.id) && !p.id.startsWith('demo-smart-'));
   const emptyLibrary = mode === 'spotify' && playlists.length === 1 && playlists[0].id === LIKED_ID && playlists[0].total === 0;
   const syncPaused = Boolean(sessionError || rateLimitUntil);
+  const github = useGithubStatus();
   const shownId = selected ? selected.targetId : source?.id;
   const selectedCover = selected && readCover(selected.id);
   const limit = rateLimitUntil ? cooldownStore.current() : undefined;
@@ -571,7 +573,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
           key={session}
           session={session}
           busy={busy}
-          onImported={() => mode === 'spotify' && void latestSync.current(false, true)}
+          onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
           account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
         />
       </header>
@@ -628,6 +630,11 @@ export default function App({ loginError }: { loginError: Error | null }) {
               {!limit.told && ' · Spotify no dejó saber cuánto hay que esperar'}
             </span>
           )}
+        </div>
+      )}
+      {mode === 'spotify' && github.kind === 'error' && (
+        <div role="status" className="border-b border-amber-900 bg-amber-950 px-4 py-2 text-sm text-amber-200">
+          {github.message}
         </div>
       )}
       {mode === 'spotify' && partialLibrary && !syncPaused && (
