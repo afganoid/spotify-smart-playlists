@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  compressJpeg, eraLabel, MAX_COVER_BYTES, pickArtwork, readCover, searchPhotos, suggestedSearch, uploadCovers, writeCover,
+  activeSources, compressJpeg, eraLabel, MAX_COVER_BYTES, pageOf, pickArtwork, readCover, searchPhotos, suggestedSearch, uploadCovers, writeCover,
 } from './cover';
 import { SpotifyError } from './errors';
 import { createSpotifyProvider, toTrack } from './spotify';
@@ -74,24 +74,66 @@ describe('cover text and artwork', () => {
   });
 });
 
-describe('Wikimedia search', () => {
-  it('asks for CORS photos and keeps four usable results in order', async () => {
-    const page = (index: number, mime = 'image/jpeg') => ({
-      index, title: `File:Foto ${index}.jpg`, imageinfo: [{ mime, thumburl: `t${index}`, descriptionurl: `d${index}` }],
-    });
-    const fetcher = vi.fn<typeof fetch>(async () =>
-      Response.json({ query: { pages: { a: page(2), b: page(1), c: page(3, 'image/gif'), d: page(4), e: page(5), f: page(6) } } }));
-    const photos = await searchPhotos('rock & roll', fetcher);
-    expect(photos.map((p) => p.url)).toEqual(['t1', 't2', 't4', 't5']);
-    expect(photos[0]).toEqual({ url: 't1', title: 'Foto 1', page: 'd1' });
-    const url = new URL(String(fetcher.mock.calls[0][0]));
-    expect(url.searchParams.get('origin')).toBe('*');
-    expect(url.searchParams.get('gsrsearch')).toBe('rock & roll filetype:bitmap');
+describe('photo search', () => {
+  const page = (index: number, mime = 'image/jpeg') => ({
+    index, title: `File:Foto ${index}.jpg`, imageinfo: [{
+      mime, thumburl: `w${index}`, descriptionurl: `d${index}`,
+      extmetadata: { Artist: { value: '<a href="x">Ana</a>' }, LicenseShortName: { value: 'CC BY 4.0' } },
+    }],
+  });
+  const bodies: Record<string, unknown> = {
+    'api.openverse.org': { results: [{ thumbnail: 'o1', title: 'O', foreign_landing_url: 'po', creator: 'Bo', license: 'by-sa', license_version: '2.0' }] },
+    'itunes.apple.com': { results: [{ artworkUrl100: 'https://a/x.png/100x100bb.jpg', artistName: 'Band', collectionName: 'Album', collectionViewUrl: 'pi' }] },
+    'commons.wikimedia.org': { query: { pages: { a: page(2), b: page(1), c: page(3, 'image/gif') } } },
+    'api.unsplash.com': { results: [{ urls: { regular: 'u1', small: 'us' }, links: { html: 'pu' }, user: { name: 'Uma' } }] },
+    'api.pexels.com': { photos: [{ src: { large: 'x1', medium: 'xm' }, url: 'px', photographer: 'Pia' }] },
+  };
+  const server = (down: string[] = []) => vi.fn<typeof fetch>(async (input) => {
+    const { host } = new URL(String(input));
+    return down.includes(host) ? new Response('nope', { status: 429 }) : Response.json(bodies[host]);
   });
 
-  it('reports a busy search instead of showing no results', async () => {
-    await expect(searchPhotos('x', async () => Response.json({ error: { code: 'busy' } }))).rejects.toThrow('Wikimedia');
-    await expect(searchPhotos('x', async () => Response.json({}))).resolves.toEqual([]);
+  it('takes turns between the free sources and keeps their attribution', async () => {
+    const fetcher = server();
+    const { photos, failed } = await searchPhotos('rock & roll', {}, fetcher);
+    expect(photos.map((p) => p.url)).toEqual(['o1', 'https://a/x.png/600x600bb.jpg', 'w1', 'w2']);
+    expect(photos.map((p) => p.by)).toEqual(['Bo · CC BY-SA 2.0', 'Band', 'Ana · CC BY 4.0', 'Ana · CC BY 4.0']);
+    expect(photos[2]).toMatchObject({ title: 'Foto 1', page: 'd1', source: 'commons' });
+    expect(failed).toEqual([]);
+    const urls = fetcher.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls.map((url) => url.host)).toEqual(['api.openverse.org', 'itunes.apple.com', 'commons.wikimedia.org']);
+    expect(urls[0].searchParams.get('mature')).toBe('false');
+    expect(urls[1].searchParams.get('term')).toBe('rock & roll');
+    expect(urls[2].searchParams.get('origin')).toBe('*');
+  });
+
+  it('asks Unsplash and Pexels only with a key, sent in the header', async () => {
+    const fetcher = server();
+    const { photos } = await searchPhotos('x', { unsplash: ' uk ', pexels: 'pk' }, fetcher);
+    expect(photos.filter((p) => p.source === 'unsplash' || p.source === 'pexels').map((p) => p.url)).toEqual(['u1', 'x1']);
+    expect(fetcher.mock.calls.slice(3).map(([, init]) => init?.headers)).toEqual([{ Authorization: 'Client-ID uk' }, { Authorization: 'pk' }]);
+    expect(activeSources({ unsplash: ' ' })).toEqual(['openverse', 'itunes', 'commons']);
+  });
+
+  it('goes on without a failing source, and fails when all do', async () => {
+    const { photos, failed } = await searchPhotos('x', {}, server(['api.openverse.org']));
+    expect(failed).toEqual(['openverse']);
+    expect(photos.map((p) => p.source)).toEqual(['itunes', 'commons', 'commons']);
+    await expect(searchPhotos('x', {}, async () => { throw new TypeError('offline'); })).rejects.toThrow('Ninguna fuente');
+  });
+
+  it('treats a busy Wikimedia as a failure', async () => {
+    const fetcher = server();
+    const busy: typeof fetch = async (input, init) =>
+      String(input).includes('wikimedia') ? Response.json({ error: { code: 'busy' } }) : fetcher(input, init);
+    expect((await searchPhotos('x', {}, busy)).failed).toEqual(['commons']);
+  });
+
+  it('pages four at a time within the results there are', () => {
+    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    expect(pageOf(items, 1)).toEqual({ page: 1, pages: 3, items: [5, 6, 7, 8] });
+    expect(pageOf(items, 9)).toEqual({ page: 2, pages: 3, items: [9] });
+    expect(pageOf([], 0)).toEqual({ page: 0, pages: 1, items: [] });
   });
 });
 

@@ -50,11 +50,12 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - Todas las tablas muestran «Género»: el del artista, según MusicBrainz.
 - «Tus más escuchados» usa los primeros 50 temas de cada período y pide el permiso `user-top-read`: una sesión
   anterior tiene que desconectar y volver a conectar.
-- La portada (automática con las tapas, foto de Wikimedia Commons o imagen propia) se genera en el navegador al guardar
+- La portada (automática con las tapas, foto buscada en internet o imagen propia) se genera en el navegador al guardar
   y se sube a Spotify cuando la playlist ya existe, con la app abierta. Pide el permiso `ugc-image-upload`: una sesión
   anterior tiene que desconectar y volver a conectar. La miniatura queda guardada solo en ese navegador.
 - La portada automática no se regenera cuando cambian los temas: vuelve a guardar la playlist para actualizarla.
-- Buscar foto envía el texto buscado a Wikimedia; revisa la licencia de cada foto antes de compartirla.
+- Buscar foto envía el texto buscado a Openverse, iTunes y Wikimedia Commons, y a Unsplash o Pexels si pegás tu clave
+  (queda solo en el navegador). Revisa la licencia de cada imagen antes de compartirla; las tapas de iTunes tienen derechos.
 - No se copian archivos locales ni episodios.
 
 ## Publicación
