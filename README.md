@@ -83,7 +83,8 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    y actualizar el archivo si cambiás, borrás o volvés a crear una lista. Si el repositorio es público, el JSON también
    lo es: incluye nombres, IDs de origen y destino y reglas, pero nunca credenciales.
 
-   El sitio incluye ese archivo al publicarse: un navegador nuevo, conectado a la misma cuenta, carga sus reglas solo.
+   El sitio incluye ese archivo al publicarse: un navegador nuevo carga solo las reglas cuya playlist es propiedad de
+   la cuenta conectada. Cada cuenta de Spotify guarda sus reglas por separado en el navegador.
    Las que ya están guardadas en un navegador no se pisan, y las borradas no vuelven. Para pasar cambios de un
    navegador a otro, usá **Importar reglas** en el menú **☰**: ahí gana el archivo. Borrar una lista no se propaga.
 

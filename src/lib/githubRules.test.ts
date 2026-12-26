@@ -189,6 +189,14 @@ describe('the token dialog', () => {
     expect(getGithubConfig()).toBeNull();
   });
 
+  it('does not offer a token saved under another account', () => {
+    setup('other-account', { token: '' });
+    saveGithubConfig({ token: 'pat', repo: '', branch: '', account: 'someone else' });
+    const html = renderToStaticMarkup(createElement(GithubModal, { session: 'other-account', onClose() {} }));
+    expect(html).not.toContain('Token guardado');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Guardar/);
+  });
+
   it('rejects an empty token or a malformed repository', () => {
     setup('invalid', { token: '' });
     expect(() => saveGithubConfig({ token: ' ', repo: '', branch: '', account: 'u' })).toThrow('token');

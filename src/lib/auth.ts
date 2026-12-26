@@ -102,12 +102,13 @@ export function getStaticAccountId(expected: string): string | null {
 function staticDataKey(expected: string): string | null {
   const account = load<{ session: string; id: string } | null>(ACCOUNT_KEY, () => null);
   let key = account?.session === expected ? `data.spotify.${account.id}` : '';
-  if (!key) {
+  // A session of a not yet known account must not be handed another one's rules.
+  if (!account) {
     const kept = Object.keys(localStorage).filter((k) => k.startsWith('ssp.data.spotify.'));
     if (kept.length !== 1) return null;
     key = kept[0].slice('ssp.'.length);
   }
-  return key;
+  return key || null;
 }
 
 /** Merges an exported rules file into this browser's. The file wins over a rule for the same playlist. */
@@ -170,7 +171,7 @@ export async function reconcileRules(expected: string): Promise<void> {
 
 /**
  * Adds the rules published with the site to a browser that never had them, so a deleted one stays deleted.
- * Only those whose playlist is in this account's library: the site is also used by other people.
+ * Only those writing to a playlist this account owns: the site is also used by other people, who may follow them.
  */
 async function addPublishedRules(key: string, provider: ReturnType<typeof createSpotifyProvider>) {
   const seen = new Set(readBrowserData(key).seenRules);
@@ -178,8 +179,9 @@ async function addPublishedRules(key: string, provider: ReturnType<typeof create
   if (key === `data.spotify.${getGithubConfig()?.account}`) return;
   const unseen = published().filter((list) => list.targetId && !seen.has(list.id));
   if (!unseen.length) return;
-  const library = await provider.listPlaylists().then(
-    (playlists) => new Set(playlists.map((playlist) => playlist.id)),
+  const owner = key.slice('data.spotify.'.length);
+  const owned = await provider.listPlaylists().then(
+    (playlists) => new Set(playlists.flatMap((playlist) => (playlist.ownerId === owner ? [playlist.id] : []))),
     // Whatever is wrong with Spotify shows when the library loads.
     () => new Set<string>(),
   );
@@ -187,7 +189,7 @@ async function addPublishedRules(key: string, provider: ReturnType<typeof create
   const lists = [...data.smartPlaylists];
   for (const list of unseen) {
     const had = lists.some((old) => old.id === list.id || old.targetId === list.targetId);
-    if (!had && !library.has(list.targetId!)) continue;
+    if (!had && !owned.has(list.targetId!)) continue;
     if (!had) lists.push(list);
     seen.add(list.id);
   }
