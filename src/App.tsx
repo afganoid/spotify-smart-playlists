@@ -348,6 +348,12 @@ export default function App({ loginError }: { loginError: Error | null }) {
   const source = selection.kind === 'source' ? playlists.find((p) => p.id === selection.id) : undefined;
   const managed = new Set(smart.map((s) => s.targetId));
   const sources = playlists.filter((p) => !managed.has(p.id) && !p.id.startsWith('demo-smart-'));
+  const targets = sources.filter((p) => p.id !== LIKED_ID && (mode === 'demo' || p.ownerId === user?.id));
+  const [attach, setAttach] = useState<PlaylistInfo>();
+  const createSmart = (on?: PlaylistInfo) => {
+    setAttach(on);
+    setEditing('new');
+  };
   const emptyLibrary = mode === 'spotify' && playlists.length === 1 && playlists[0].id === LIKED_ID && playlists[0].total === 0;
   const syncPaused = Boolean(sessionError || rateLimitUntil);
   const github = useGithubStatus();
@@ -470,7 +476,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
         ? d.smartPlaylists.map((s) =>
             // Sync fields may have changed while the editor was open.
             s.id === list.id
-              ? { ...s, name: list.name, sourceId: list.sourceId, extraSourceIds: list.extraSourceIds, match: list.match, rules: list.rules, sort: list.sort, limit: list.limit, limitUnit: list.limitUnit, error: undefined }
+              ? { ...s, name: list.name, sourceId: list.sourceId, extraSourceIds: list.extraSourceIds, keepExistingTracks: list.keepExistingTracks, match: list.match, rules: list.rules, sort: list.sort, limit: list.limit, limitUnit: list.limitUnit, error: undefined }
               : s,
           )
         : [...d.smartPlaylists, list],
@@ -489,8 +495,9 @@ export default function App({ loginError }: { loginError: Error | null }) {
       return;
     }
     updateData(dataKey, (d) => ({ ...d, smartPlaylists: d.smartPlaylists.filter((s) => s.id !== list.id) }));
-    if (list.targetId) {
-      const library = readDemoLibrary();
+    const library = readDemoLibrary();
+    // Only what the app created goes with the rule.
+    if (library.playlists.some((p) => p.id === list.targetId && p.managed)) {
       save(DEMO_LIBRARY_KEY, { ...library, playlists: library.playlists.filter((p) => p.id !== list.targetId) });
       void latestSync.current();
     }
@@ -665,7 +672,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
           smart={smart}
           selection={editing === 'new' ? null : selected ? { kind: 'smart', id: selected.id } : selection}
           onSelect={(next) => (setSelection(next), setEditing(null))}
-          onNew={() => setEditing('new')}
+          onNew={() => createSmart()}
           canCreate={dataKey !== null && sources.length > 0 && !emptyLibrary && !sessionError}
         />
 
@@ -675,7 +682,10 @@ export default function App({ loginError }: { loginError: Error | null }) {
               <RuleBuilder
                 key={editing === 'new' ? 'new' : editing.id}
                 initial={editing === 'new' ? undefined : editing}
-                sources={sources}
+                sources={playlists}
+                targets={targets}
+                attach={attach}
+                smart={smart}
                 provider={provider}
                 playCounts={mode === 'spotify' ? spotifyState?.playCounts : undefined}
                 playCountsError={mode === 'spotify' ? spotifyState?.playCountsError : undefined}
@@ -701,7 +711,17 @@ export default function App({ loginError }: { loginError: Error | null }) {
                       Desde <b>{sourceIds(selected).map(sourceName).join(', ')}</b> · {describeCriteria(selected)}
                     </p>
                   )}
+                  {selected?.keepExistingTracks && (
+                    <p className="mt-1 inline-block rounded-full border border-accent px-2 py-0.5 text-xs text-accent">
+                      Mantiene sus temas · solo agrega nuevos
+                    </p>
+                  )}
                 </div>
+                {source && targets.some((p) => p.id === source.id) && (
+                  <button className="btn" onClick={() => createSmart(source)} disabled={Boolean(sessionError)}>
+                    Agregar reglas
+                  </button>
+                )}
                 {selected && (
                   <>
                     {mode === 'spotify' && selected.targetId && <OpenInSpotify targetId={selected.targetId} />}
@@ -761,7 +781,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
                   : syncPaused || error ? '' : 'Conectando con tu cuenta…'}
               </p>
               {dataKey && (
-                <button className="btn-primary" onClick={() => setEditing('new')} disabled={sources.length === 0}>
+                <button className="btn-primary" onClick={() => createSmart()} disabled={sources.length === 0}>
                   Nueva playlist inteligente
                 </button>
               )}

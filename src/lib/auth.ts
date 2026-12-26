@@ -399,7 +399,8 @@ export const updateSpotifyLists = async (expected: string, smartPlaylists: Spoti
         const old = targetId === null ? undefined : previous.get(definition.id);
         return {
           ...definition,
-          targetId: old?.targetId,
+          // Only a rule put on an existing playlist arrives already knowing where to write.
+          targetId: old ? old.targetId : definition.keepExistingTracks === undefined ? undefined : targetId ?? undefined,
           lastSync: old?.lastSync,
           trackCount: old?.trackCount,
           error: old?.error,

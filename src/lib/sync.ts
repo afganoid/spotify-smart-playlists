@@ -23,6 +23,29 @@ export async function readSources(provider: MusicProvider, ids: string[], force?
   return uniqueTracks(lists.flat());
 }
 
+/** Whether `playlistId` is `other`, or is filled from it through any chain of rules. */
+export function readsFrom(lists: SmartPlaylist[], playlistId: string, other: string, seen = new Set<string>()): boolean {
+  if (playlistId === other) return true;
+  if (seen.has(playlistId)) return false;
+  seen.add(playlistId);
+  return lists.some((list) => list.targetId === playlistId && sourceIds(list).some((id) => readsFrom(lists, id, other, seen)));
+}
+
+/** A rule goes after those filling the lists it reads, so that one round carries a new track all the way. */
+function inOrder(lists: SmartPlaylist[]) {
+  const ordered = new Set<SmartPlaylist>();
+  const visited = new Set<SmartPlaylist>();
+  const visit = (list: SmartPlaylist) => {
+    if (visited.has(list)) return;
+    visited.add(list);
+    const read = sourceIds(list);
+    lists.filter((other) => other.targetId && read.includes(other.targetId)).forEach(visit);
+    ordered.add(list);
+  };
+  lists.forEach(visit);
+  return [...ordered];
+}
+
 export type SyncPatch = Partial<Pick<SmartPlaylist, 'targetId' | 'lastSync' | 'trackCount' | 'error'>>;
 
 export interface SyncHooks {
@@ -52,6 +75,9 @@ async function syncOne(
   if (!partial && !sourceIds(list).every((id) => playlists.has(id))) {
     throw new Error('Una lista origen ya no está disponible. Edita la regla y elige otra.');
   }
+  if (list.targetId && sourceIds(list).includes(list.targetId)) {
+    throw new Error('Una playlist no puede ser su propia lista origen. Edita la regla y elige otra.');
+  }
   if (list.rules.length === 0 || !list.rules.every(isRuleComplete)) {
     throw new Error('Hay reglas incompletas.');
   }
@@ -62,9 +88,10 @@ async function syncOne(
 
   const source = await readSources(provider, sourceIds(list), fresh);
   // A failed lookup must stop here: matching without the data would empty the playlist.
-  const desired = evaluate(provider.enrich ? await provider.enrich(source, list.rules, list.sort) : source, list);
+  let desired = evaluate(provider.enrich ? await provider.enrich(source, list.rules, list.sort) : source, list);
   let { targetId } = list;
   let current: string[] = [];
+  let held: Track[] = [];
   let others = 0;
   const created = !targetId;
 
@@ -78,13 +105,24 @@ async function syncOne(
       await provider.renamePlaylist(targetId, list.name);
       playlists.set(targetId, { ...target, name: list.name });
     }
-    current = (await provider.getTracks(targetId, fresh)).map((t) => t.uri);
+    held = await provider.getTracks(targetId, fresh);
+    // Appending what a stale copy lacks would list a track twice.
+    const missing = () => desired.some((track) => !held.some((old) => old.uri === track.uri));
+    if (list.keepExistingTracks && !fresh && missing()) held = await provider.getTracks(targetId, true);
+    current = held.map((t) => t.uri);
     others = provider.otherItems?.(targetId) ?? 0;
   }
 
+  const append = list.keepExistingTracks && !created;
+  if (append) {
+    const present = new Set(current);
+    desired = [...held, ...desired.filter((t) => !present.has(t.uri))];
+  }
   const plan = planSync(current, desired.map((t) => t.uri));
   // Items that aren't tracks can only be removed by replacing the whole playlist.
-  if (others) plan.strategy = 'replace';
+  if (others && !append) plan.strategy = 'replace';
+  // A list that already repeats a track reads as needing a rewrite, but appending is all that is allowed.
+  if (append) plan.strategy = plan.added.length ? 'incremental' : 'none';
   if (plan.strategy !== 'none') await provider.writePlaylist(targetId, plan, desired);
 
   const written = playlists.get(targetId);
@@ -104,7 +142,7 @@ export async function syncAll(
   force = false,
 ): Promise<PlaylistInfo[]> {
   const playlists = new Map((await provider.listPlaylists(force)).map((playlist) => [playlist.id, playlist]));
-  for (const list of lists) {
+  for (const list of inOrder(lists)) {
     try {
       await syncOne(provider, list, playlists, hooks, force);
     } catch (error) {
