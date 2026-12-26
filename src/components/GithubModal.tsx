@@ -10,6 +10,8 @@ export const useGithubStatus = () => useSyncExternalStore(subscribeGithub, getGi
 
 export function GithubModal({ session, onSaved, onClose }: { session: string; onSaved?(): void; onClose(): void }) {
   const [config, setConfig] = useState(getGithubConfig);
+  // A token saved under another Spotify account is never carried over to this one.
+  const saved = config && config.account === getStaticAccountId(session) ? config : null;
   const [token, setToken] = useState('');
   const [repo, setRepo] = useState(config?.repo ?? DEFAULT_REPO);
   const [branch, setBranch] = useState(config?.branch ?? DEFAULT_BRANCH);
@@ -23,7 +25,7 @@ export function GithubModal({ session, onSaved, onClose }: { session: string; on
       return;
     }
     try {
-      saveGithubConfig({ token: token || config?.token || '', repo, branch, account });
+      saveGithubConfig({ token: token || saved?.token || '', repo, branch, account });
     } catch (e) {
       setError((e as Error).message);
       return;
@@ -62,7 +64,7 @@ export function GithubModal({ session, onSaved, onClose }: { session: string; on
           type="password"
           autoComplete="off"
           aria-label="Token de GitHub"
-          placeholder={config ? 'Token guardado (pegá otro para cambiarlo)' : 'Token de GitHub'}
+          placeholder={saved ? 'Token guardado (pegá otro para cambiarlo)' : 'Token de GitHub'}
           value={token}
           onChange={(e) => (setToken(e.target.value), setError(''))}
         />
@@ -80,7 +82,7 @@ export function GithubModal({ session, onSaved, onClose }: { session: string; on
               Quitar token
             </button>
           )}
-          <button className="btn-primary" disabled={!token.trim() && !config}>Guardar</button>
+          <button className="btn-primary" disabled={!token.trim() && !saved}>Guardar</button>
         </div>
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}

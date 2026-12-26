@@ -23,7 +23,9 @@ function browser(session: string) {
   vi.stubEnv('VITE_STATIC_MODE', 'true');
   vi.stubGlobal('fetch', vi.fn(async (input: Parameters<typeof fetch>[0]) => {
     const { pathname } = new URL(String(input));
-    const items = pathname === '/v1/me/playlists' ? [{ id: 't1', name: 'mine', owner: { id: 'u' } }] : [];
+    const items = pathname === '/v1/me/playlists'
+      ? [{ id: 't1', name: 'mine', owner: { id: 'u' } }, { id: 'elsewhere', name: 'followed', owner: { id: 'someone' } }]
+      : [];
     return new Response(JSON.stringify(pathname === '/v1/me' ? { id: 'u' } : { items, total: 0, next: null }));
   }));
 }
@@ -36,7 +38,7 @@ afterEach(() => {
 });
 
 describe('rules published with the site', () => {
-  it('reach a new browser, only for playlists of this account', async () => {
+  it('reach a new browser, only for playlists this account owns, not ones it follows', async () => {
     browser('new');
     expect(names((await getSpotifyState('new')).smartPlaylists)).toEqual(['mine']);
   });
@@ -71,5 +73,28 @@ describe('importing a rules file', () => {
       await expect(importStaticSmartPlaylists('bad', file)).rejects.toThrow('no es una exportación');
     }
     expect(names(getStaticSmartPlaylists('bad'))).toEqual(['mine']);
+  });
+});
+
+describe('switching accounts in one browser', () => {
+  const stored = (id: string, name: string) =>
+    localStorage.setItem(`ssp.data.spotify.${id}`, JSON.stringify({ smartPlaylists: [rule(name, `t-${name}`)], log: [] }));
+
+  it('shows a friend none of the owner’s rules and leaves them in place', async () => {
+    browser('friend');
+    stored('lucas', 'his');
+    vi.mocked(fetch).mockImplementation(async (input) => new Response(JSON.stringify(
+      new URL(String(input)).pathname === '/v1/me' ? { id: 'friend' } : { items: [], total: 0, next: null },
+    )));
+    expect((await getSpotifyState('friend')).smartPlaylists).toEqual([]);
+    expect(names(getStaticSmartPlaylists('friend'))).toEqual([]);
+    expect(localStorage.getItem('ssp.data.spotify.lucas')).toContain('his');
+  });
+
+  it('gives a sign-in of a still unknown account nobody’s rules', () => {
+    browser('unknown');
+    stored('lucas', 'his');
+    localStorage.setItem('ssp.account', JSON.stringify({ session: 'earlier', id: 'lucas' }));
+    expect(getStaticSmartPlaylists('unknown')).toBeNull();
   });
 });

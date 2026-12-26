@@ -86,6 +86,7 @@ export interface PlaylistInfo {
   name: string;
   total: number;
   snapshotId?: string;
+  ownerId?: string;
 }
 
 export interface LogEntry {
