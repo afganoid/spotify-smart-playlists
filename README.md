@@ -25,6 +25,17 @@ La app arranca en **modo demo**, sin cuenta de Spotify.
 4. En la app, "Conectar con Spotify" y pega el Client ID (o arranca el servidor con `SPOTIFY_CLIENT_ID=...`).
    Se usa OAuth con PKCE: no hace falta el Client Secret.
 
+## Reglas en la nube (Supabase)
+
+En GitHub Pages, cada cuenta de Spotify guarda sus reglas en una fila propia de Supabase, sin token de GitHub: se leen al
+cargar y se guardan al crear, editar, importar o eliminar. Para activarlo, ejecutá una vez
+[`supabase/schema.sql`](supabase/schema.sql) en el SQL Editor del proyecto. Sin la tabla o sin conexión, las reglas quedan
+en el navegador. El modo demo no usa la nube.
+
+No es un inicio de sesión: la clave publicable está en el sitio, así que quien conozca un ID de usuario de Spotify puede
+leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_SUPABASE_URL` y
+`VITE_SUPABASE_PUBLISHABLE_KEY` al compilar. La sincronización de GitHub Actions sigue leyendo `smart-playlists.json`.
+
 ## Límites
 
 - Spotify se sincroniza en el servidor cada 60 s, incluso con el navegador cerrado. «Desconectar», en el menú ☰, detiene la sincronización.
