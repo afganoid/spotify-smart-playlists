@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { getStaticClientId, getStaticRefreshToken, getStaticSmartPlaylists, importStaticSmartPlaylists } from '../lib/auth';
+import { getGithubConfig } from '../lib/githubRules';
+import { GithubModal, useGithubStatus } from './GithubModal';
 
 interface Props {
   session: string;
   busy: boolean;
-  onImported?(): void;
+  onRulesChanged?(): void;
   /** Present while showing the Spotify account. */
   account?: { disconnecting: boolean; onViewDemo(): void; onDisconnect(): void };
 }
@@ -13,6 +15,7 @@ interface Props {
 export function HeaderMenu(props: Props) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [github, setGithub] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function HeaderMenu(props: Props) {
     };
   }, [open]);
 
-  if (!props.account && !getStaticClientId() && !getStaticRefreshToken(props.session)) return null;
+  if (!github && !props.account && !getStaticClientId() && !getStaticRefreshToken(props.session) && !getGithubConfig()) return null;
 
   return (
     <div className="relative ml-auto" ref={root}>
@@ -48,6 +51,7 @@ export function HeaderMenu(props: Props) {
       {open && (
         <MenuItems
           {...props}
+          onGithub={() => (setOpen(false), setGithub(true))}
           account={props.account && {
             ...props.account,
             onViewDemo: () => (setOpen(false), props.account!.onViewDemo()),
@@ -57,21 +61,24 @@ export function HeaderMenu(props: Props) {
           setNotice={setNotice}
         />
       )}
+      {github && <GithubModal session={props.session} onSaved={props.onRulesChanged} onClose={() => setGithub(false)} />}
     </div>
   );
 }
 
-export function MenuItems({ session, busy, onImported, account, notice, setNotice }: Props & { notice: string; setNotice(notice: string): void }) {
+export function MenuItems({ session, busy, onRulesChanged, onGithub, account, notice, setNotice }: Props & { onGithub?(): void; notice: string; setNotice(notice: string): void }) {
   const clientId = getStaticClientId();
   const hasToken = Boolean(getStaticRefreshToken(session));
   const picker = useRef<HTMLInputElement>(null);
+  const github = useGithubStatus();
+  const configured = Boolean(getGithubConfig());
 
   async function upload(file: File | undefined) {
     if (!file) return;
     try {
       const { added, updated } = await importStaticSmartPlaylists(session, await file.text());
       setNotice(`Reglas importadas: ${added} nuevas, ${updated} actualizadas.`);
-      onImported?.();
+      onRulesChanged?.();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error));
     }
@@ -150,6 +157,12 @@ export function MenuItems({ session, busy, onImported, account, notice, setNotic
             }}
           />
         </>
+      )}
+      {(hasToken || configured) && (
+        <button className="btn" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
+      )}
+      {configured && github.message && (
+        <div className={github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}>{github.message}</div>
       )}
       {account && (
         <>

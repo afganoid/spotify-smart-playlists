@@ -1,6 +1,7 @@
 import publishedRules from '../../smart-playlists.json';
 import { isList } from '../../server/playlist-definition.js';
 import { expiredSession, rateLimited, rejectedClient, retryAfterSeconds, SpotifyError, spotifyNetworkError } from './errors';
+import { getGithubConfig, syncWithGithub } from './githubRules';
 import { normalizePlayHistory, type PlayHistory } from './plays';
 import { cooldownStore, spotifyFetch } from './pacing';
 import { createSpotifyProvider, type CachedTracks } from './spotify';
@@ -94,6 +95,10 @@ export function getStaticSmartPlaylists(expected: string): SmartPlaylist[] | nul
   return key ? readBrowserData(key).smartPlaylists : null;
 }
 
+export function getStaticAccountId(expected: string): string | null {
+  return staticDataKey(expected)?.slice('data.spotify.'.length) ?? null;
+}
+
 function staticDataKey(expected: string): string | null {
   const account = load<{ session: string; id: string } | null>(ACCOUNT_KEY, () => null);
   let key = account?.session === expected ? `data.spotify.${account.id}` : '';
@@ -133,7 +138,34 @@ export async function importStaticSmartPlaylists(expected: string, json: string)
     save(key, { ...data, smartPlaylists: merged });
     return { added, updated: lists.length - added };
   };
-  return globalThis.navigator?.locks ? navigator.locks.request(`ssp-${key}`, merge) : merge();
+  const result = await withDataLock(key, merge);
+  void reconcileRules(expected);
+  return result;
+}
+
+const withDataLock = async <T>(key: string, run: () => T): Promise<T> =>
+  globalThis.navigator?.locks ? navigator.locks.request(`ssp-${key}`, run) : run();
+
+const published = () => (publishedRules as unknown[]).filter(isList);
+
+/** Exchanges rules with the GitHub file, when this account has a token saved for it. Never rejects. */
+export async function reconcileRules(expected: string): Promise<void> {
+  const config = getGithubConfig();
+  const key = staticDataKey(expected);
+  if (!config || !key || key !== `data.spotify.${config.account}`) return;
+  // Before the first exchange, the rules that came with the site count as agreed: one missing on either side was deleted.
+  const initialBase = () => {
+    const seen = new Set(readBrowserData(key).seenRules);
+    return published().filter((list) => seen.has(list.id));
+  };
+  await syncWithGithub(config, initialBase, (change) => withDataLock(key, () => {
+    assertSession(expected);
+    const data = readBrowserData(key);
+    const smartPlaylists = change(data.smartPlaylists);
+    const seenRules = [...new Set([...data.seenRules ?? [], ...smartPlaylists.map((list) => list.id)])];
+    save(key, { ...data, smartPlaylists, seenRules });
+    return smartPlaylists;
+  }));
 }
 
 /**
@@ -142,7 +174,9 @@ export async function importStaticSmartPlaylists(expected: string, json: string)
  */
 async function addPublishedRules(key: string, provider: ReturnType<typeof createSpotifyProvider>) {
   const seen = new Set(readBrowserData(key).seenRules);
-  const unseen = (publishedRules as unknown[]).filter(isList).filter((list) => list.targetId && !seen.has(list.id));
+  // With a token saved, the file on GitHub is newer than the copy built into the site.
+  if (key === `data.spotify.${getGithubConfig()?.account}`) return;
+  const unseen = published().filter((list) => list.targetId && !seen.has(list.id));
   if (!unseen.length) return;
   const library = await provider.listPlaylists().then(
     (playlists) => new Set(playlists.map((playlist) => playlist.id)),
@@ -308,12 +342,25 @@ export const connectSpotify = async (expected: string) => {
 
 export const getSpotifyState = async (expected: string) =>
   isStaticMode()
-    ? withBrowserState(expected, async ({ read, provider }) => {
+    ? pullRules(expected).then(() => withBrowserState(expected, async ({ read, provider }) => {
       const playCountsError = await collectBrowserPlays(provider);
       await addPublishedRules(`data.spotify.${read().user.id}`, provider);
       return { ...read(), playCountsError };
-    })
+    }))
     : authenticated<SpotifyState>(await ensureSession(expected), 'state');
+
+async function pullRules(expected: string) {
+  if (!getGithubConfig()) return;
+  assertSession(expected);
+  await browserFor(expected).user();
+  await reconcileRules(expected);
+}
+
+/** Sends what just changed without making the caller wait for GitHub. */
+const thenPush = (expected: string) => (state: SpotifyState) => {
+  void reconcileRules(expected);
+  return state;
+};
 
 export type SpotifyDefinition = SmartPlaylist | (Omit<SmartPlaylist, 'targetId'> & { targetId: null });
 
@@ -336,7 +383,7 @@ export const updateSpotifyLists = async (expected: string, smartPlaylists: Spoti
       });
       write(state);
       return state;
-    })
+    }).then(thenPush(expected))
     : authenticated<SpotifyState>(await ensureSession(expected), 'smart-playlists', 'PUT', { smartPlaylists, migrate });
 
 export const syncSpotifyLists = async (expected: string, force: boolean) =>
@@ -359,7 +406,7 @@ export const syncSpotifyLists = async (expected: string, force: boolean) =>
       state.lastRun = new Date().toISOString();
       write(state);
       return { ...state, playCounts: read().playCounts };
-    })
+    }).then(thenPush(expected))
     : authenticated<SpotifyState>(await ensureSession(expected), 'sync', 'POST', { force });
 
 async function collectBrowserPlays(provider: ReturnType<typeof createSpotifyProvider>, force = false) {
@@ -488,7 +535,7 @@ async function withBrowserState(
     assertSession(expected);
     return result;
   };
-  return globalThis.navigator?.locks ? navigator.locks.request(`ssp-${key}`, run) : run();
+  return withDataLock(key, run);
 }
 
 export async function startLogin(clientId: string) {
