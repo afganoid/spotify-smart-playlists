@@ -1,7 +1,8 @@
 import publishedRules from '../../smart-playlists.json';
 import { isList } from '../../server/playlist-definition.js';
 import { expiredSession, rateLimited, rejectedClient, retryAfterSeconds, SpotifyError, spotifyNetworkError } from './errors';
-import { getGithubConfig, syncWithGithub } from './githubRules';
+import { getGithubConfig, syncWithGithub, type ApplyRules } from './githubRules';
+import { syncWithSupabase } from './supabaseRules';
 import { normalizePlayHistory, type PlayHistory } from './plays';
 import { cooldownStore, spotifyFetch } from './pacing';
 import { createSpotifyProvider, type CachedTracks } from './spotify';
@@ -140,7 +141,7 @@ export async function importStaticSmartPlaylists(expected: string, json: string)
     return { added, updated: lists.length - added };
   };
   const result = await withDataLock(key, merge);
-  void reconcileRules(expected);
+  void shareRules(expected);
   return result;
 }
 
@@ -159,14 +160,30 @@ export async function reconcileRules(expected: string): Promise<void> {
     const seen = new Set(readBrowserData(key).seenRules);
     return published().filter((list) => seen.has(list.id));
   };
-  await syncWithGithub(config, initialBase, (change) => withDataLock(key, () => {
+  await syncWithGithub(config, initialBase, applyRules(expected, key));
+}
+
+function applyRules(expected: string, key: string): ApplyRules {
+  return (change) => withDataLock(key, () => {
     assertSession(expected);
     const data = readBrowserData(key);
     const smartPlaylists = change(data.smartPlaylists);
     const seenRules = [...new Set([...data.seenRules ?? [], ...smartPlaylists.map((list) => list.id)])];
     save(key, { ...data, smartPlaylists, seenRules });
     return smartPlaylists;
-  }));
+  });
+}
+
+/** Exchanges rules with the account's row in Supabase. True when it already had one. Never rejects. */
+export async function reconcileCloud(expected: string): Promise<boolean> {
+  const key = staticDataKey(expected);
+  return key ? syncWithSupabase(key.slice('data.spotify.'.length), applyRules(expected, key)) : false;
+}
+
+/** Sends the rules everywhere they are kept besides this browser. */
+async function shareRules(expected: string) {
+  await reconcileRules(expected);
+  await reconcileCloud(expected);
 }
 
 /**
@@ -344,23 +361,28 @@ export const connectSpotify = async (expected: string) => {
 
 export const getSpotifyState = async (expected: string) =>
   isStaticMode()
-    ? pullRules(expected).then(() => withBrowserState(expected, async ({ read, provider }) => {
-      const playCountsError = await collectBrowserPlays(provider);
-      await addPublishedRules(`data.spotify.${read().user.id}`, provider);
-      return { ...read(), playCountsError };
-    }))
+    ? pullRules(expected).then(async (saved) => {
+      const state = await withBrowserState(expected, async ({ read, provider }) => {
+        const playCountsError = await collectBrowserPlays(provider);
+        // Rules saved in the cloud are newer than the copy built into the site.
+        if (!saved) await addPublishedRules(`data.spotify.${read().user.id}`, provider);
+        return { ...read(), playCountsError };
+      });
+      if (!saved) void reconcileCloud(expected);
+      return state;
+    })
     : authenticated<SpotifyState>(await ensureSession(expected), 'state');
 
 async function pullRules(expected: string) {
-  if (!getGithubConfig()) return;
   assertSession(expected);
   await browserFor(expected).user();
   await reconcileRules(expected);
+  return reconcileCloud(expected);
 }
 
-/** Sends what just changed without making the caller wait for GitHub. */
+/** Sends what just changed without making the caller wait for it. */
 const thenPush = (expected: string) => (state: SpotifyState) => {
-  void reconcileRules(expected);
+  void shareRules(expected);
   return state;
 };
 
