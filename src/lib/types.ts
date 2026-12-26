@@ -80,6 +80,11 @@ export interface SmartPlaylist extends Criteria {
   /** Lists read besides `sourceId`, which stays apart so that rules saved with a single source keep working. */
   extraSourceIds?: string[];
   targetId?: string;
+  /**
+   * Set when the rule was put on a playlist that already existed. True only appends to it; false mirrors the rules
+   * like in a playlist the app created.
+   */
+  keepExistingTracks?: boolean;
   lastSync?: string;
   trackCount?: number;
   error?: string;

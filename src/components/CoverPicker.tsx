@@ -18,13 +18,17 @@ interface Props {
   failed: boolean;
   suggestion: string;
   artistImage: MusicProvider['artistImage'];
+  /** The playlist already exists, so leaving its cover alone is a choice, and the default one. */
+  hasCurrent?: boolean;
   onChange(choice: CoverChoice): void;
 }
 
 const MODES: [CoverMode, string][] = [['auto', 'Portada automática'], ['photo', 'Buscar foto'], ['upload', 'Subir imagen']];
 
-export function CoverPicker({ saved, title, era, tracks, failed, suggestion, artistImage, onChange }: Props) {
-  const [mode, setMode] = useState<CoverMode>(saved?.mode ?? 'auto');
+export function CoverPicker({ saved, title, era, tracks, failed, suggestion, artistImage, hasCurrent, onChange }: Props) {
+  const [picked, setMode] = useState<CoverMode | 'current' | undefined>(saved?.mode);
+  const mode = picked && (picked !== 'current' || hasCurrent) ? picked : hasCurrent ? 'current' : 'auto';
+  const modes = hasCurrent ? [['current', 'Portada actual'] as const, ...MODES] : MODES;
   const [auto, setAuto] = useState<string>();
   const [photo, setPhoto] = useState<Photo>();
   const [photoImage, setPhotoImage] = useState<string>();
@@ -72,12 +76,12 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
   }, [mode, photo, caption, era]);
 
   const kept = saved?.mode === mode ? saved.image : undefined;
-  const image = mode === 'auto' ? auto : mode === 'photo' ? photoImage ?? (photo ? undefined : kept) : upload;
-  const busy = mode === 'auto' ? !auto && !error && !failed : working;
+  const image = mode === 'auto' ? auto : mode === 'photo' ? photoImage ?? (photo ? undefined : kept) : mode === 'upload' ? upload : undefined;
+  const busy = mode === 'auto' ? !auto && !error && !failed : mode !== 'current' && working;
   const credit = mode !== 'photo' ? undefined : photo?.page ?? saved?.credit;
 
   useEffect(() => {
-    onChange({ busy, cover: image && !busy ? { mode, image, credit } : undefined });
+    onChange({ busy, cover: mode !== 'current' && image && !busy ? { mode, image, credit } : undefined });
   }, [mode, image, busy, credit, onChange]);
 
   const search = useCallback(async () => {
@@ -123,12 +127,13 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
       <div className="min-w-60 flex-1 space-y-3">
         <p className="text-sm font-bold">Portada</p>
         <div className="flex flex-wrap gap-2">
-          {MODES.map(([value, label]) => (
+          {modes.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'btn-primary' : 'btn'} onClick={() => (setMode(value), setError(''))}>
               {label}
             </button>
           ))}
         </div>
+        {mode === 'current' && <p className="text-xs text-neutral-500">No se cambia la portada que la playlist tiene en Spotify.</p>}
         {mode === 'auto' && <p className="text-xs text-neutral-500">Con las tapas de los temas que coinciden, el título y la época.</p>}
         {mode === 'photo' && (
           <>

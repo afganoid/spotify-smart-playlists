@@ -323,7 +323,7 @@ export function createSyncService({ store, fetcher = fetch, intervalMs, startSch
             delete list[field];
             if (old?.[field] !== undefined && input.targetId !== null) list[field] = old[field];
           }
-          if (migrate && input.targetId) {
+          if (input.targetId && (migrate || (!old && input.keepExistingTracks !== undefined))) {
             list.targetId = input.targetId;
           }
           return list;

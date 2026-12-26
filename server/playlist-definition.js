@@ -24,4 +24,5 @@ export const isList = (list) => list && text(list.id) && text(list.name) && spot
     list.extraSourceIds.length < MAX_SOURCES && list.extraSourceIds.every(spotifyId))) &&
   isMatch(list.match) && hasKey(SORT_LABELS, list.sort) && isLimit(list.limit, list.limitUnit) &&
   (list.targetId == null || spotifyId(list.targetId)) &&
+  (list.keepExistingTracks === undefined || typeof list.keepExistingTracks === 'boolean') &&
   Array.isArray(list.rules) && list.rules.every(isRule);

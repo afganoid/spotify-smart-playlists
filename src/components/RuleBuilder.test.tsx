@@ -94,3 +94,48 @@ describe('RuleBuilder several sources', () => {
     expect(missing).toContain('Elige una lista origen para guardarla.');
   });
 });
+
+describe('RuleBuilder on an existing playlist', () => {
+  const sources = [LIKED_ID, 'mine', 'fed'].map((id) => ({ id, name: `Lista ${id}`, total: 1 }));
+  const fed = { ...createDemoData().smartPlaylists[0], id: 'other', sourceId: 'mine', targetId: 'fed' };
+  const html = (props: Partial<Parameters<typeof RuleBuilder>[0]>) =>
+    renderToStaticMarkup(
+      <RuleBuilder
+        sources={sources}
+        targets={sources.slice(1)}
+        smart={[fed]}
+        provider={createDemoProvider(createDemoLibrary, () => {})}
+        revision={0}
+        withPopularity={false}
+        onSave={() => {}}
+        onCancel={() => {}}
+        {...props}
+      />,
+    );
+
+  it('keeps its tracks and its cover by default, and does not offer lists it feeds', () => {
+    const page = html({ attach: sources[1] });
+    expect(page).toContain('value="Lista mine"');
+    expect(page).toMatch(/<input type="checkbox"[^>]*checked=""/);
+    expect(page).toContain('Mantener los temas que ya tiene (solo agregar nuevos)');
+    expect(page).toMatch(/aria-pressed="true"[^>]*>Portada actual/);
+    const source = /Lista origen<select[^>]*>(.*?)<\/select>/.exec(page)![1];
+    expect(source).toContain('value="liked"');
+    expect(source).not.toContain('value="mine"');
+    expect(source).not.toContain('value="fed"');
+  });
+
+  it('creates a new playlist unless a target is picked, and lets smart lists be sources', () => {
+    const page = html({});
+    expect(page).toContain('Crear una playlist nueva');
+    expect(page).not.toContain('Mantener los temas');
+    expect(page).not.toContain('Portada actual');
+    expect(/Lista origen<select[^>]*>(.*?)<\/select>/.exec(page)![1]).toContain('value="fed"');
+  });
+
+  it('warns when the playlist is going to be mirrored', () => {
+    const page = html({ initial: { ...fed, id: 's', sourceId: LIKED_ID, targetId: 'mine', keepExistingTracks: false } });
+    expect(page).toContain('Se quitarán de la playlist');
+    expect(page).not.toContain('Destino');
+  });
+});
