@@ -93,3 +93,25 @@ describe('forgetting limits', () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe('a forced sync', () => {
+  it('reads the playlists and the source again, even if Spotify reports no change', async () => {
+    let songs = 1;
+    const fetcher = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
+      const { pathname } = new URL(String(input));
+      const items = pathname === '/v1/me/playlists'
+        ? ['source', 'target'].map((id) => ({ id, name: 'S', snapshot_id: 'same', owner: { id: 'u' } }))
+        : Array.from({ length: songs }, (_, i) => ({ item: { ...item.item, id: `t${i}`, uri: `spotify:track:t${i}` } }));
+      return new Response(JSON.stringify({ items, total: items.length, next: null, snapshot_id: 'same' }));
+    });
+    const provider = createSpotifyProvider(async () => 'token', fetcher, undefined, undefined, undefined, { listTtlMs: 60_000 });
+    const list: SmartPlaylist = { id: 's', name: 'S', sourceId: 'source', targetId: 'target', match: 'all', sort: 'source', limit: null, rules: [{ id: 'r', field: 'year', op: 'after', value: '1980' }] };
+    const patch = vi.fn();
+    await syncAll(provider, [list], { patch, log() {} });
+    songs = 2;
+    fetcher.mockClear();
+    await syncAll(provider, [list], { patch, log() {} }, true);
+    expect(fetcher.mock.calls.map(([url]) => new URL(String(url)).pathname)).toContain('/v1/me/playlists');
+    expect(patch).toHaveBeenLastCalledWith('s', expect.objectContaining({ trackCount: 2 }));
+  });
+});

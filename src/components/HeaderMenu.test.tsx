@@ -40,6 +40,7 @@ describe('header menu', () => {
     expect(menu()).toContain('Copiar Client ID');
     expect(menu()).toContain('Copiar token de renovación');
     expect(menu()).toContain('Exportar reglas');
+    expect(menu()).toContain('Importar reglas');
   });
 
   it('holds «Ver demo» and «Desconectar» instead of the top bar, in server mode too', () => {
@@ -52,6 +53,7 @@ describe('header menu', () => {
     expect(menu(true)).toContain('Ver demo');
     expect(menu(true)).toContain('Desconectar');
     expect(menu(true)).not.toContain('Client ID');
+    expect(menu(true)).not.toContain('Importar reglas');
   });
 
   it('keeps only the Client ID after disconnecting', () => {

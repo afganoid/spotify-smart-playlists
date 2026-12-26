@@ -1,3 +1,5 @@
+import publishedRules from '../../smart-playlists.json';
+import { isList } from '../../server/playlist-definition.js';
 import { expiredSession, rateLimited, rejectedClient, retryAfterSeconds, SpotifyError, spotifyNetworkError } from './errors';
 import { normalizePlayHistory, type PlayHistory } from './plays';
 import { cooldownStore, spotifyFetch } from './pacing';
@@ -88,6 +90,11 @@ const ACCOUNT_KEY = 'account';
  * Null when there's no telling which saved account is the connected one.
  */
 export function getStaticSmartPlaylists(expected: string): SmartPlaylist[] | null {
+  const key = staticDataKey(expected);
+  return key ? readBrowserData(key).smartPlaylists : null;
+}
+
+function staticDataKey(expected: string): string | null {
   const account = load<{ session: string; id: string } | null>(ACCOUNT_KEY, () => null);
   let key = account?.session === expected ? `data.spotify.${account.id}` : '';
   if (!key) {
@@ -95,7 +102,62 @@ export function getStaticSmartPlaylists(expected: string): SmartPlaylist[] | nul
     if (kept.length !== 1) return null;
     key = kept[0].slice('ssp.'.length);
   }
-  return readBrowserData(key).smartPlaylists;
+  return key;
+}
+
+/** Merges an exported rules file into this browser's. The file wins over a rule for the same playlist. */
+export async function importStaticSmartPlaylists(expected: string, json: string) {
+  let lists: unknown;
+  try {
+    lists = JSON.parse(json);
+  } catch {
+    // Rejected below.
+  }
+  if (!Array.isArray(lists) || !lists.every(isList)) throw new Error('El archivo no es una exportación de reglas válida.');
+  const key = staticDataKey(expected);
+  if (!key) throw new Error('Todavía no se puede saber de qué cuenta son las reglas. Probá cuando Spotify responda.');
+  const merge = () => {
+    assertSession(expected);
+    const data = readBrowserData(key);
+    const merged = [...data.smartPlaylists];
+    let added = 0;
+    for (const list of lists as SmartPlaylist[]) {
+      const at = merged.findIndex((old) => old.id === list.id || Boolean(list.targetId) && old.targetId === list.targetId);
+      const old = merged[at];
+      const targetId = list.targetId ?? old?.targetId;
+      const kept = old && old.targetId === targetId ? { lastSync: old.lastSync, trackCount: old.trackCount } : {};
+      const { error: _error, lastSync: _lastSync, trackCount: _trackCount, ...definition } = list;
+      if (old) merged[at] = { ...definition, ...kept, targetId };
+      else added = merged.push({ ...definition, targetId }) && added + 1;
+    }
+    save(key, { ...data, smartPlaylists: merged });
+    return { added, updated: lists.length - added };
+  };
+  return globalThis.navigator?.locks ? navigator.locks.request(`ssp-${key}`, merge) : merge();
+}
+
+/**
+ * Adds the rules published with the site to a browser that never had them, so a deleted one stays deleted.
+ * Only those whose playlist is in this account's library: the site is also used by other people.
+ */
+async function addPublishedRules(key: string, provider: ReturnType<typeof createSpotifyProvider>) {
+  const seen = new Set(readBrowserData(key).seenRules);
+  const unseen = (publishedRules as unknown[]).filter(isList).filter((list) => list.targetId && !seen.has(list.id));
+  if (!unseen.length) return;
+  const library = await provider.listPlaylists().then(
+    (playlists) => new Set(playlists.map((playlist) => playlist.id)),
+    // Whatever is wrong with Spotify shows when the library loads.
+    () => new Set<string>(),
+  );
+  const data = readBrowserData(key);
+  const lists = [...data.smartPlaylists];
+  for (const list of unseen) {
+    const had = lists.some((old) => old.id === list.id || old.targetId === list.targetId);
+    if (!had && !library.has(list.targetId!)) continue;
+    if (!had) lists.push(list);
+    seen.add(list.id);
+  }
+  save(key, { ...data, smartPlaylists: lists, seenRules: [...seen] });
 }
 
 export const hasSession = () => Boolean(getSession());
@@ -248,6 +310,7 @@ export const getSpotifyState = async (expected: string) =>
   isStaticMode()
     ? withBrowserState(expected, async ({ read, provider }) => {
       const playCountsError = await collectBrowserPlays(provider);
+      await addPublishedRules(`data.spotify.${read().user.id}`, provider);
       return { ...read(), playCountsError };
     })
     : authenticated<SpotifyState>(await ensureSession(expected), 'state');
@@ -309,7 +372,7 @@ async function collectBrowserPlays(provider: ReturnType<typeof createSpotifyProv
   }
 }
 
-type BrowserData = ModeData & { lastRun?: string | null; playHistory?: PlayHistory };
+type BrowserData = ModeData & { lastRun?: string | null; playHistory?: PlayHistory; seenRules?: string[] };
 
 const TRACKS_PREFIX = 'ssp.tracks.v1.';
 const TRACKS_LIMIT = 1_500_000;

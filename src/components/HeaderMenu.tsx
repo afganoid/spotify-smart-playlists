@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { getStaticClientId, getStaticRefreshToken, getStaticSmartPlaylists } from '../lib/auth';
+import { getStaticClientId, getStaticRefreshToken, getStaticSmartPlaylists, importStaticSmartPlaylists } from '../lib/auth';
 
 interface Props {
   session: string;
   busy: boolean;
+  onImported?(): void;
   /** Present while showing the Spotify account. */
   account?: { disconnecting: boolean; onViewDemo(): void; onDisconnect(): void };
 }
@@ -60,9 +61,21 @@ export function HeaderMenu(props: Props) {
   );
 }
 
-export function MenuItems({ session, busy, account, notice, setNotice }: Props & { notice: string; setNotice(notice: string): void }) {
+export function MenuItems({ session, busy, onImported, account, notice, setNotice }: Props & { notice: string; setNotice(notice: string): void }) {
   const clientId = getStaticClientId();
   const hasToken = Boolean(getStaticRefreshToken(session));
+  const picker = useRef<HTMLInputElement>(null);
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    try {
+      const { added, updated } = await importStaticSmartPlaylists(session, await file.text());
+      setNotice(`Reglas importadas: ${added} nuevas, ${updated} actualizadas.`);
+      onImported?.();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error));
+    }
+  }
 
   function download() {
     const lists = getStaticSmartPlaylists(session);
@@ -125,6 +138,17 @@ export function MenuItems({ session, busy, account, notice, setNotice }: Props &
             Copiar token de renovación
           </button>
           <button className="btn" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
+          <button className="btn" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
+          <input
+            ref={picker}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              void upload(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
         </>
       )}
       {account && (
