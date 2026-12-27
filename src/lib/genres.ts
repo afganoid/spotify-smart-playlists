@@ -6,6 +6,8 @@ import { t } from './i18n';
 const API = 'https://musicbrainz.org/ws/2';
 const USER_AGENT = 'spotify-smart-playlists/1.0 (https://github.com/doliaku/spotify-smart-playlists)';
 const ATTEMPTS = 15;
+// More than this and the minor tags muddy genre rules.
+const MAX_GENRES = 2;
 
 export interface ArtistInfo {
   genres: string[];
@@ -66,7 +68,7 @@ const chunks = <T>(items: T[], size: number) =>
 function genresOf(artist: MbArtist | undefined): string[] {
   const tags = artist?.tags ?? [];
   const minimum = Math.max(1, ...tags.map((tag) => tag.count / 10));
-  return tags.filter((tag) => tag.count >= minimum).sort((a, b) => b.count - a.count).map((tag) => tag.name);
+  return tags.filter((tag) => tag.count >= minimum).sort((a, b) => b.count - a.count).slice(0, MAX_GENRES).map((tag) => tag.name);
 }
 
 const infoOf = (artist: MbArtist | undefined): ArtistInfo =>
@@ -80,7 +82,7 @@ export function knownTops(store = browserGenreStore(), size = 5) {
     values.forEach((value) => value && counts.set(value, (counts.get(value) ?? 0) + 1));
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, size);
   };
-  return { genres: top(entries.flatMap(([, genres]) => genres)), countries: top(entries.map(([, , country]) => country)) };
+  return { genres: top(entries.flatMap(([, genres]) => genres.slice(0, MAX_GENRES))), countries: top(entries.map(([, , country]) => country)) };
 }
 
 /** Looks up genres and countries by Spotify artist id (mapped to their name), remembering every answer. */
@@ -88,7 +90,7 @@ export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: G
   // Entries saved before countries were kept are looked up again.
   const fresh = Object.entries(store?.load() ?? {}).filter(([, entry]) => entry.length === 3 && Date.now() - entry[0] < TTL_MS);
   const saved = Object.fromEntries(fresh);
-  const known = new Map<string, ArtistInfo>(fresh.map(([id, [, genres, country]]) => [id, { genres, country }]));
+  const known = new Map<string, ArtistInfo>(fresh.map(([id, [, genres, country]]) => [id, { genres: genres.slice(0, MAX_GENRES), country }]));
   const listeners = new Set<() => void>();
   const remember = (answers: [string, ArtistInfo][]) => {
     for (const [id, info] of answers) {
