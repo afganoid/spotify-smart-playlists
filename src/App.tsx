@@ -4,6 +4,7 @@ import { ConnectModal } from './components/ConnectModal';
 import { useGithubStatus } from './components/GithubModal';
 import { HeaderMenu } from './components/HeaderMenu';
 import { Home, homeCards } from './components/Home';
+import { HomeButton } from './components/HomeButton';
 import { Logo } from './components/Logo';
 import { RuleBuilder } from './components/RuleBuilder';
 import { Sidebar, type Selection } from './components/Sidebar';
@@ -612,13 +613,13 @@ export default function App({ loginError }: { loginError: Error | null }) {
   return (
     <div className="flex min-h-screen flex-col lg:h-screen">
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3">
-        <h1 className="mr-auto text-lg font-bold tracking-tight">
+        <h1 className="text-lg font-bold tracking-tight">
           <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title="Ir al inicio" onClick={() => open({ kind: 'home' })}>
             <Logo /> Playlists inteligentes
           </button>
         </h1>
         <div
-          className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-6 py-1 text-center font-mono text-xs text-emerald-200/80 shadow-inner max-sm:basis-full max-sm:[overflow-wrap:anywhere]"
+          className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto font-mono text-xs text-emerald-200/80 shadow-inner max-sm:basis-full max-sm:[overflow-wrap:anywhere]"
           role="status"
         >
           <div>{mode === 'demo' ? 'MODO DEMO' : sessionError ? 'SESIÓN VENCIDA' : user ? `SPOTIFY · ${user.name}` : 'CONECTANDO…'}</div>
@@ -641,13 +642,16 @@ export default function App({ loginError }: { loginError: Error | null }) {
             )}
           </>
         )}
-        <HeaderMenu
-          key={session}
-          session={session}
-          busy={busy}
-          onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
-          account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
-        />
+        <div className="flex items-center gap-2">
+          <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
+          <HeaderMenu
+            key={session}
+            session={session}
+            busy={busy}
+            onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
+            account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
+          />
+        </div>
       </header>
 
       {mode === 'demo' && (
