@@ -33,6 +33,34 @@ describe('language', () => {
     expect(detectLanguage(preferred)).toBe(expected);
   });
 
+  it.each([
+    ['es-AR', 'en', 'en'],
+    ['en-US', 'es', 'es'],
+    ['es-AR', 'fr', 'en'],
+  ])('lets the saved choice win over a %s browser (%s)', async (preferred, saved, expected) => {
+    browser([preferred], { 'ssp.lang': JSON.stringify(saved) });
+    expect((await import('./lib/i18n')).lang).toBe(expected);
+  });
+
+  it('saves the language picked and reloads with it', async () => {
+    browser(['es-AR']);
+    const reload = vi.fn();
+    vi.stubGlobal('window', { location: { reload } });
+    (await import('./lib/i18n')).setLanguage('en');
+    expect(localStorage.getItem('ssp.lang')).toBe('"en"');
+    expect(reload).toHaveBeenCalledOnce();
+    vi.resetModules();
+    const next = await import('./lib/i18n');
+    expect([next.lang, next.t.appName]).toEqual(['en', 'Smart Playlists']);
+  });
+
+  it('offers both languages in the menu, marking the one shown', async () => {
+    browser(['es-AR'], { 'ssp.lang': '"en"' });
+    const { MenuItems } = await import('./components/HeaderMenu');
+    const html = renderToStaticMarkup(<MenuItems session="s" busy={false} notice="" setNotice={() => {}} />);
+    expect(html).toMatch(/aria-label="Language".*aria-pressed="true">en<.*aria-pressed="false">es</);
+  });
+
   it('follows the first browser language only', async () => {
     browser(['en-US', 'es-AR']);
     expect((await import('./lib/i18n')).lang).toBe('en');

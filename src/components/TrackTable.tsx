@@ -35,8 +35,13 @@ function useColumns<K extends 'genres' | 'artistCountries' | 'playCount'>(
   };
 }
 
+/** Long texts stop at two lines, with the rest in the tooltip. Phones have no hover, so they show it all. */
+const CLAMP = 'sm:line-clamp-2';
+
+const textCell = (text: string) => <div className={CLAMP} title={text}>{text}</div>;
+
 function listCell({ value, loading }: { value?: string[]; loading: boolean }) {
-  if (value?.length) return <span title={value.join(', ')}>{value.slice(0, 2).join(', ')}</span>;
+  if (value?.length) return <span className={CLAMP} title={value.join(', ')}>{value.slice(0, 2).join(', ')}</span>;
   return loading ? '…' : '—';
 }
 
@@ -141,7 +146,7 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
                   role="columnheader"
                   scope="col"
                   aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className="px-3 py-2 font-semibold"
+                  className={`py-2 font-semibold ${h === 'plays' ? 'w-px px-2' : 'px-3'}`}
                 >
                   <span className="sm:hidden">{header(h)}</span>
                   <button
@@ -150,7 +155,7 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
                     title={h === 'number' ? t.table.originalOrder : t.table.sortBy(header(h))}
                     onClick={() => setSort(nextSort(sort, h))}
                   >
-                    {header(h)}
+                    {h === 'plays' ? <abbr title={header(h)}>{t.table.playsShort}</abbr> : header(h)}
                     {/* Always takes its space, so sorting doesn't move the columns. */}
                     {h !== 'number' && <span aria-hidden="true" className={`ml-1 inline-block w-2 ${active ? '' : 'invisible'}`}>{arrow}</span>}
                   </button>
@@ -164,11 +169,11 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
           {rows.map(({ track, index: i }) => (
             <tr key={`${track.uri}-${i}`} role="row" className="odd:bg-panel hover:bg-accent/10 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-3 max-sm:py-2 max-sm:[overflow-wrap:anywhere]">
               <td role="cell" className="text-neutral-500 max-sm:row-span-3 sm:px-3 sm:py-1.5">{i + 1}</td>
-              <td role="cell" className="font-medium max-sm:col-start-2 max-sm:row-start-1 sm:px-3 sm:py-1.5">{track.title}</td>
-              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-2 sm:px-3 sm:py-1.5">{track.artists.join(', ')}</td>
-              <td role="cell" className="text-neutral-400 max-sm:col-start-2 max-sm:row-start-3 sm:px-3 sm:py-1.5">{track.album}</td>
-              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right max-sm:text-neutral-400 sm:px-3 sm:py-1.5">{track.year ?? '—'}</td>
-              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right sm:px-3 sm:py-1.5">{clock(track.durationMs)}</td>
+              <td role="cell" className="font-medium max-sm:col-start-2 max-sm:row-start-1 sm:px-3 sm:py-1.5">{textCell(track.title)}</td>
+              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-2 sm:px-3 sm:py-1.5">{textCell(track.artists.join(', '))}</td>
+              <td role="cell" className="text-neutral-400 max-sm:col-start-2 max-sm:row-start-3 sm:px-3 sm:py-1.5">{textCell(track.album)}</td>
+              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right max-sm:text-neutral-400 sm:px-3 sm:py-1.5 sm:whitespace-nowrap">{track.year ?? '—'}</td>
+              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right sm:px-3 sm:py-1.5 sm:whitespace-nowrap">{clock(track.durationMs)}</td>
               <td role="cell" className="max-sm:col-start-2 max-sm:row-start-4 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
                 <span aria-hidden="true" className="sm:hidden">{t.table.columns.genre}: </span>{listCell(artists(track, 'genres'))}
               </td>
@@ -181,11 +186,11 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
                 </td>
               )}
               {withAdded && (
-                <td role="cell" className="max-sm:col-start-2 max-sm:row-start-7 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
+                <td role="cell" className="max-sm:col-start-2 max-sm:row-start-7 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5 sm:whitespace-nowrap">
                   <span aria-hidden="true" className="sm:hidden">{t.table.columns.added}: </span>{track.addedAt ? new Date(track.addedAt).toLocaleDateString(lang) : '—'}
                 </td>
               )}
-              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-8 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
+              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-8 max-sm:text-xs max-sm:text-neutral-400 sm:w-px sm:px-2 sm:py-1.5 sm:whitespace-nowrap">
                 <span aria-hidden="true" className="sm:hidden">{t.table.columns.plays}: </span>{playsOf(track)}
               </td>
               {onRemoveTrack && (

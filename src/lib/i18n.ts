@@ -1,5 +1,6 @@
 import { en } from './locales/en';
 import { es } from './locales/es';
+import { load, save } from './storage';
 
 export type Messages = typeof en;
 
@@ -16,10 +17,18 @@ export function detectLanguage(preferred: string | undefined): Language {
   return Object.hasOwn(dictionaries, code) ? (code as Language) : 'en';
 }
 
-/** Fixed for the life of the page. */
-export const lang = detectLanguage(globalThis.navigator?.languages?.[0] ?? globalThis.navigator?.language);
+const chosen = typeof window === 'undefined' ? null : load<string | null>('lang', () => null);
+
+/** The one picked in the menu, else the browser's. Fixed for the life of the page. */
+export const lang = detectLanguage(chosen ?? globalThis.navigator?.languages?.[0] ?? globalThis.navigator?.language);
 
 export const t: Messages = dictionaries[lang];
+
+/** Reloads so that every text, including those built at load, changes at once. */
+export function setLanguage(next: Language) {
+  save('lang', next);
+  window.location.reload();
+}
 
 /** Activity saved by earlier versions, which only wrote Spanish. */
 export function logMessage(message: string) {

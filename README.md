@@ -16,7 +16,7 @@ npm test
 
 La app arranca en **modo demo**, sin cuenta de Spotify.
 
-La interfaz está en inglés, salvo que el idioma principal del navegador sea español. Para sumar otro idioma: un archivo en `src/lib/locales` y una entrada en `src/lib/i18n.ts`. El panel de actividad se muestra u oculta desde el encabezado.
+La interfaz está en inglés, salvo que el idioma principal del navegador sea español; en ☰ se puede elegir EN o ES a mano. Para sumar otro idioma: un archivo en `src/lib/locales` y una entrada en `src/lib/i18n.ts`. El panel de actividad se muestra u oculta desde el encabezado.
 
 ## Conectar Spotify
 

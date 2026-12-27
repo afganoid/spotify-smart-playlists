@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getStaticClientId, getStaticRefreshToken, getStaticSmartPlaylists, importStaticSmartPlaylists } from '../lib/auth';
 import { getGithubConfig } from '../lib/githubRules';
 import { GithubModal, useGithubStatus } from './GithubModal';
-import { t } from '../lib/i18n';
+import { lang, LANGUAGES, setLanguage, t } from '../lib/i18n';
 
 interface Props {
   session: string;
@@ -12,7 +12,7 @@ interface Props {
   account?: { disconnecting: boolean; onViewDemo(): void; onDisconnect(): void };
 }
 
-/** The hamburger menu: the account's actions and what GitHub Actions needs. Hidden while it would be empty. */
+/** The hamburger menu: the account's actions, what GitHub Actions needs and the language. */
 export function HeaderMenu(props: Props) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -34,8 +34,6 @@ export function HeaderMenu(props: Props) {
       window.removeEventListener('pointerdown', onPointer);
     };
   }, [open]);
-
-  if (!github && !props.account && !getStaticClientId() && !getStaticRefreshToken(props.session) && !getGithubConfig()) return null;
 
   return (
     <div className="relative" ref={root}>
@@ -182,6 +180,20 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
           </div>
         </details>
       )}
+      <div role="group" aria-label={t.menu.language} className="flex items-center gap-1 px-3 py-1">
+        <span className="mr-auto text-neutral-400">{t.menu.language}</span>
+        {[...LANGUAGES].sort().map((code) => (
+          <button
+            key={code}
+            type="button"
+            className={`cursor-pointer rounded-md px-2 py-1 uppercase hover:bg-raised max-lg:min-h-11 max-lg:min-w-11 ${code === lang ? 'bg-raised font-semibold text-accent' : 'text-neutral-400'}`}
+            aria-pressed={code === lang}
+            onClick={() => code !== lang && setLanguage(code)}
+          >
+            {code}
+          </button>
+        ))}
+      </div>
       <div role="status" className="px-3 py-2 empty:hidden">{notice}</div>
     </div>
   );
