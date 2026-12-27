@@ -19,10 +19,24 @@ describe('TrackTable genre column', () => {
 
   it('shows a dash for what is not known and dots while it is being looked up', () => {
     const cells = (html: string) => [...html.matchAll(/<\/span>(—|…)<\/td>/g)].map((m) => m[1]);
-    expect(cells(render({ genres: [] }))).toEqual(['—']);
-    expect(cells(render({}))).toEqual(['—']);
+    expect(cells(render({ genres: [] }))).toEqual(['—', '—']);
+    expect(cells(render({}))).toEqual(['—', '—']);
     const pending = () => new Promise<Track[]>(() => {});
-    expect(cells(render({}, { withGenres: pending } as unknown as MusicProvider))).toEqual(['…']);
+    expect(cells(render({}, { withGenres: pending } as unknown as MusicProvider))).toEqual(['…', '…']);
+  });
+});
+
+describe('TrackTable country column', () => {
+  it('sits next to the genre, with Spanish names and all of them in the tooltip', () => {
+    const html = render({ artistCountries: ['AR', 'GB', 'US'] });
+    expect(html).toMatch(/>Género<\/th><th[^>]*>País<\/th>/);
+    expect(html).toContain('País: </span><span title="Argentina, Reino Unido, Estados Unidos">Argentina, Reino Unido</span></td>');
+  });
+
+  it('shows a dash when the country is unknown, even while a lookup is available', () => {
+    const pending = () => new Promise<Track[]>(() => {});
+    const html = render({ genres: ['rock'], artistCountries: [] }, { withGenres: pending } as unknown as MusicProvider);
+    expect(html).toContain('País: </span>—</td>');
   });
 });
 

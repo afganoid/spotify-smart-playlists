@@ -54,7 +54,7 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - La popularidad solo existe en el modo demo: Spotify no la entrega a apps personales.
 - Spotify no informa géneros: se consultan en MusicBrainz (se le envían los artistas de la lista origen). La primera
   consulta de una biblioteca grande tarda cerca de un minuto y algunos artistas no tienen género.
-- Todas las tablas muestran «Género»: el del artista, según MusicBrainz.
+- Todas las tablas muestran «Género» y «País»: los del artista, según MusicBrainz.
 - «País del artista» también sale de MusicBrainz, en las mismas consultas. Se puede escribir en castellano, en inglés o
   con el código de dos letras (`Argentina`, `United Kingdom`, `AR`). Con varios artistas alcanza con que uno coincida;
   si no figura el país, «no es» y «no contiene» dejan pasar el tema.
