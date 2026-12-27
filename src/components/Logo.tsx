@@ -6,7 +6,7 @@ export function Logo() {
       alt="Smart Playlists"
       width={314}
       height={100}
-      className="block h-11 w-auto max-w-full"
+      className="block h-11 w-auto max-w-full max-[23.5rem]:h-9 max-[21rem]:h-7"
     />
   );
 }

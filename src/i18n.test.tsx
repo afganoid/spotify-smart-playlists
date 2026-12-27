@@ -108,6 +108,17 @@ describe('language', () => {
   });
 });
 
+describe('stacked header', () => {
+  it('joins the logo\'s row with sync, as an icon, next to the menu', async () => {
+    browser(['en-US']);
+    const html = await renderApp();
+    expect(html).toMatch(/<button class="btn relative max-lg:order-2 max-lg:w-11 max-lg:px-0" title="Sync now"><span aria-hidden="true">⟳<\/span> <span class="max-lg:sr-only">Sync now</);
+    expect(html).toContain('<div class="flex items-center gap-2 max-lg:contents">');
+    expect(html).toContain('<div class="max-lg:order-3">');
+    expect(html).toMatch(/max-lg:order-4 max-lg:basis-full[^"]*" role="status"/);
+  });
+});
+
 describe('activity panel', () => {
   it('is open until the user hides it', async () => {
     browser(['en-US']);

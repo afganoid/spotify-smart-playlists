@@ -30,13 +30,11 @@ interface Props {
   canCreate: boolean;
   onSelect(selection: Selection): void;
   onNew(): void;
-  /** Whether there is an activity panel to jump to. */
-  activityShown?: boolean;
   /** Absent while nothing can be deleted. */
   onDelete?(selection: { kind: 'source' | 'smart'; id: string }): void;
 }
 
-export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete, activityShown = true }: Props) {
+export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [smartOrder, setSmartOrder] = useState<Order>('original');
   const [sourceOrder, setSourceOrder] = useState<Order>('original');
@@ -90,7 +88,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
     </li>
   );
   const section = (title: string, order: Order, setOrder: (order: Order) => void) => (
-    <div className="sticky top-15 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 lg:top-12">
+    <div className="sticky top-0 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 lg:top-12">
       <h2 className="min-w-0 flex-1 px-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
       <span className="relative flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs text-neutral-400 hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent max-lg:h-11 max-lg:min-w-11">
         <span aria-hidden="true">{ORDERS[order][0]}</span>
@@ -116,10 +114,12 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
         <button ref={toggleButton} className="btn flex-1" aria-expanded={expanded} aria-controls={listsId} onClick={() => setExpanded(!expanded)}>
           {t.sidebar.lists} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
         </button>
-        {activityShown && <a className="btn flex-1" href="#activity" onClick={() => setExpanded(false)}>{t.sidebar.activity}</a>}
+        <button className="btn-primary flex-1" onClick={() => choose(onNew)} disabled={!canCreate}>
+          {t.sidebar.newList}
+        </button>
       </div>
       <div id={listsId} className={`space-y-5 max-lg:pt-3 ${expanded ? '' : 'max-lg:hidden'}`}>
-        <div className="sticky top-0 z-10 -mx-3 flex h-15 items-center bg-panel px-3 lg:-top-3 lg:-mt-3">
+        <div className="sticky -top-3 z-10 -mx-3 -mt-3 flex h-15 items-center bg-panel px-3 max-lg:hidden">
           <button className="btn-primary w-full" onClick={() => choose(onNew)} disabled={!canCreate}>
             {t.sidebar.newList}
           </button>

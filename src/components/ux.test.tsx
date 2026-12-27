@@ -62,8 +62,15 @@ describe('sidebar', () => {
   it('keeps «+ Nueva» and the section titles stuck, without «Inicio»', () => {
     const html = render();
     expect(html).not.toContain('Inicio');
-    expect(html).toMatch(/class="sticky top-0[^"]*">.*\+ Nueva/);
-    expect(html.match(/class="sticky top-15/g)).toHaveLength(2);
+    expect(html).toMatch(/class="sticky -top-3[^"]*">.*\+ Nueva/);
+    expect(html.match(/class="sticky top-0 z-\[5\]/g)).toHaveLength(2);
+  });
+
+  it('offers «+ Nueva» beside the lists button on a stacked layout, in place of the activity link', () => {
+    const html = render();
+    expect(html).toMatch(/<div class="flex gap-2 lg:hidden"><button[^>]*>Listas [^]*?<\/button><button class="btn-primary flex-1">\+ Nueva<\/button><\/div>/);
+    expect(html).toMatch(/class="sticky [^"]*max-lg:hidden"><button[^>]*>\+ Nueva/);
+    expect(html).not.toContain('href="#activity"');
   });
 
   it('puts the trash can over the count, which hides on hover', () => {

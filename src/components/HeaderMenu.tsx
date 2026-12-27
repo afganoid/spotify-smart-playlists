@@ -38,7 +38,7 @@ export function HeaderMenu(props: Props) {
   return (
     <div className="relative" ref={root}>
       <button
-        className="btn"
+        className="btn max-lg:px-0"
         type="button"
         aria-label={t.menu.label}
         aria-expanded={open}

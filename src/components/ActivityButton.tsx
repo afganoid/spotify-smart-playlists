@@ -5,7 +5,7 @@ export function ActivityButton({ open, onClick }: { open: boolean; onClick(): vo
   return (
     <button
       type="button"
-      className={`btn ${open ? 'border-accent text-accent' : ''}`}
+      className={`btn max-lg:px-0 ${open ? 'border-accent text-accent' : ''}`}
       aria-label={label}
       title={label}
       aria-pressed={open}
