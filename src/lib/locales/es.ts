@@ -111,6 +111,7 @@ export const es: Messages = {
     badge: 'Inteligente',
   },
   menu: {
+    language: 'Idioma',
     label: 'Menú',
     viewDemo: 'Ver demo',
     disconnect: 'Desconectar',
@@ -262,6 +263,7 @@ export const es: Messages = {
       added: 'Agregado',
       plays: 'Reproducciones',
     },
+    playsShort: 'Rep.',
     originalOrder: 'Orden original',
     sortTracksBy: 'Ordenar temas por',
     sortBy: (column) => `Ordenar por ${column.toLowerCase()}`,

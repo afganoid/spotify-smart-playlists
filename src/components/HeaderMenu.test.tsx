@@ -79,10 +79,12 @@ describe('header menu', () => {
     expect(menu()).not.toContain('Copiar token de renovación');
   });
 
-  it('is absent with nothing stored, even when the build has a Client ID', () => {
+  it('holds just the language with nothing stored, even when the build has a Client ID', () => {
     browser({});
     vi.stubEnv('VITE_SPOTIFY_CLIENT_ID', tokens.clientId);
-    expect(renderToStaticMarkup(<App loginError={null} />)).not.toContain('aria-label="Menú"');
+    expect(renderToStaticMarkup(<App loginError={null} />)).toContain('aria-label="Menú"');
+    expect(menu()).not.toMatch(/Client ID|Avanzado/);
+    expect(menu()).toMatch(/aria-label="Idioma".*aria-pressed="false">en<.*aria-pressed="true">es</);
   });
 });
 

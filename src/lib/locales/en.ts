@@ -109,6 +109,7 @@ export const en = {
     badge: 'Smart',
   },
   menu: {
+    language: 'Language',
     label: 'Menu',
     viewDemo: 'View demo',
     disconnect: 'Disconnect',
@@ -260,6 +261,7 @@ export const en = {
       added: 'Added',
       plays: 'Plays',
     },
+    playsShort: 'Plays',
     originalOrder: 'Original order',
     sortTracksBy: 'Sort tracks by',
     sortBy: (column: string) => `Sort by ${column.toLowerCase()}`,

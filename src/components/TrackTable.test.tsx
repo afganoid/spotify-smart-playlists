@@ -14,7 +14,7 @@ describe('TrackTable genre column', () => {
     const html = render({ genres: ['metal', 'thrash metal', 'rock'] });
     expect(html).toContain('title="Ordenar por género">Género');
     expect(html).not.toContain('más escuchados');
-    expect(html).toContain('<span title="metal, thrash metal, rock">metal, thrash metal</span>');
+    expect(html).toContain('<span class="sm:line-clamp-2" title="metal, thrash metal, rock">metal, thrash metal</span>');
   });
 
   it('shows a dash for what is not known and dots while it is being looked up', () => {
@@ -30,7 +30,7 @@ describe('TrackTable country column', () => {
   it('sits next to the genre, with Spanish names and all of them in the tooltip', () => {
     const html = render({ artistCountries: ['AR', 'GB', 'US'] });
     expect(html).toMatch(/>Género<\/span>.*?<\/th><th[^>]*><span class="sm:hidden">País</);
-    expect(html).toContain('País: </span><span title="Argentina, Reino Unido, Estados Unidos">Argentina, Reino Unido</span></td>');
+    expect(html).toContain('País: </span><span class="sm:line-clamp-2" title="Argentina, Reino Unido, Estados Unidos">Argentina, Reino Unido</span></td>');
   });
 
   it('shows a dash when the country is unknown, even while a lookup is available', () => {
@@ -42,7 +42,7 @@ describe('TrackTable country column', () => {
 
 describe('TrackTable play counts', () => {
   it('shows the column, responsive label, and zero when no plays are recorded', () => {
-    expect(render({ playCount: 4 })).toContain('title="Ordenar por reproducciones">Reproducciones');
+    expect(render({ playCount: 4 })).toContain('title="Ordenar por reproducciones"><abbr title="Reproducciones">Rep.</abbr>');
     expect(render({ playCount: 4 })).toContain('Reproducciones: </span>4</td>');
     expect(render({})).toContain('Reproducciones: </span>0</td>');
   });
@@ -52,6 +52,22 @@ describe('TrackTable play counts', () => {
       <TrackTable tracks={[{ ...track, playCount: 4 }]} playCounts={{ [track.uri]: 5 }} withPopularity={false} />,
     );
     expect(html).toContain('Reproducciones: </span>5</td>');
+  });
+});
+
+describe('TrackTable compact rows', () => {
+  it('clamps long texts to two lines, with the whole text in the tooltip', () => {
+    const long = 'A very long name '.repeat(12).trim();
+    const html = render({ title: long, album: `${long} album`, artists: [long, 'Y'] });
+    for (const text of [long, `${long} album`, `${long}, Y`]) {
+      expect(html).toContain(`<div class="sm:line-clamp-2" title="${text}">${text}</div>`);
+    }
+  });
+
+  it('keeps the play count column as narrow as its content', () => {
+    const html = render({});
+    expect(html).toMatch(/<th [^>]*class="py-2 font-semibold w-px px-2"><span class="sm:hidden">Reproducciones</);
+    expect(html).toMatch(/<td [^>]*sm:w-px sm:px-2[^>]*><span [^>]*>Reproducciones: <\/span>0<\/td>/);
   });
 });
 
