@@ -5,6 +5,7 @@ import { syncAll } from '../src/lib/sync';
 import { createGenreLookup } from '../src/lib/genres';
 import { emptyPlayHistory, normalizePlayHistory } from '../src/lib/plays';
 import { LIKED_ID } from '../src/lib/types';
+import { t } from '../src/lib/i18n';
 
 export class ApiError extends Error {
   constructor(status, message, code) {
@@ -15,8 +16,8 @@ export class ApiError extends Error {
 }
 
 const hash = (key) => createHash('sha256').update(key).digest('hex');
-const reconnect = 'Sesión de Spotify cerrada. Vuelve a conectar.';
-const wrongClient = () => new ApiError(403, 'Esta cuenta debe conectarse con el mismo Client ID de Spotify.', 'invalid_client');
+const reconnect = t.server.sessionClosed;
+const wrongClient = () => new ApiError(403, t.server.wrongClient, 'invalid_client');
 const expired = (tokens) => tokens.expiresAt <= Date.now() + 60_000;
 const managed = ['targetId', 'lastSync', 'trackCount', 'error'];
 
@@ -80,7 +81,7 @@ export function createSyncService({ store, fetcher = fetch, intervalMs, startSch
     if (data?.error === 'invalid_grant' || [400, 401].includes(response.status)) throw expiredSession(401);
     if (response.status === 429) throw rateLimited(retryAfterSeconds(response.headers.get('Retry-After')));
     if (!response.ok || !data?.access_token || !Number.isFinite(data.expires_in)) {
-      throw new ApiError(502, `Spotify no pudo renovar la sesión (${response.status}).`);
+      throw new ApiError(502, t.server.refreshFailed(response.status));
     }
     return {
       ...tokens,
@@ -211,7 +212,7 @@ export function createSyncService({ store, fetcher = fetch, intervalMs, startSch
         rememberCooldown(id, error);
         const message = error instanceof ApiError || error instanceof SpotifyError
           ? account.tokens ? error.message : account.lastError ?? error.message
-          : 'No se pudo sincronizar con Spotify.';
+          : t.server.syncFailed;
         if (account.lastError !== message) {
           account.lastError = message;
           log(account, { playlistName: 'Spotify', kind: 'error', message });
@@ -268,9 +269,9 @@ export function createSyncService({ store, fetcher = fetch, intervalMs, startSch
         user = await createSpotifyProvider(async () => verified.accessToken, spotifyFetch).getUser();
       } catch (error) {
         if (error instanceof ApiError || error instanceof SpotifyError) throw error;
-        throw error.status === 401 ? new ApiError(401, reconnect) : new ApiError(502, 'No se pudo verificar la cuenta de Spotify.');
+        throw error.status === 401 ? new ApiError(401, reconnect) : new ApiError(502, t.server.unverified);
       }
-      if (typeof user.id !== 'string' || !user.id) throw new ApiError(502, 'Spotify no devolvió una cuenta válida.');
+      if (typeof user.id !== 'string' || !user.id) throw new ApiError(502, t.errors.noAccount);
 
       const sessionKey = randomBytes(32).toString('base64url');
       const account = await exclusive(user.id, async () => {

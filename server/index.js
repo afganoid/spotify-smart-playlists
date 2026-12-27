@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { isList, text } from './playlist-definition.js';
 import { openStore } from './store.js';
 import { ApiError, createSyncService } from './sync-service.js';
+import { t } from '../src/lib/i18n';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
@@ -37,7 +38,7 @@ export function createServer({
   app.post('/api/auth/session', async (req, res) => {
     const { clientId, accessToken, refreshToken, expiresAt } = req.body ?? {};
     if (![clientId, accessToken, refreshToken].every(text) || !Number.isFinite(expiresAt)) {
-      throw new ApiError(400, 'La sesión de Spotify no es válida.');
+      throw new ApiError(400, t.server.badSession);
     }
     res.json(await service.register({ clientId, accessToken, refreshToken, expiresAt }));
   });
@@ -56,7 +57,7 @@ export function createServer({
     const { smartPlaylists, migrate } = req.body ?? {};
     if (!Array.isArray(smartPlaylists) || !smartPlaylists.every(isList) ||
       new Set(smartPlaylists.map((list) => list.id)).size !== smartPlaylists.length) {
-      throw new ApiError(400, 'Las playlists inteligentes no son válidas.');
+      throw new ApiError(400, t.server.badPlaylists);
     }
     res.json(await service.update(account, smartPlaylists, migrate === true, req.get('Authorization')));
   });
@@ -80,7 +81,7 @@ export function createServer({
     if (error.code === 'rate_limited') res.set('Retry-After', String(error.retryAfterSec));
     res.status(status).json({
       error: error instanceof ApiError || error.name === 'SpotifyError'
-        ? error.message : status === 400 ? 'Solicitud no válida.' : 'Error del servidor.',
+        ? error.message : status === 400 ? t.server.badRequest : t.server.failed,
       ...(error.code === 'invalid_client' || error.code === 'network' ? { code: error.code } : {}),
     });
   });

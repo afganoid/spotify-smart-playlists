@@ -1,6 +1,7 @@
 import { SpotifyError } from './errors';
 import { load, save } from './storage';
 import type { MusicProvider, Rule, RuleNode, SmartPlaylist, Track } from './types';
+import { t } from './i18n';
 
 export const COVER_SIZE = 640;
 /** Spotify's limit applies to the Base64 body it receives. */
@@ -28,7 +29,7 @@ export interface Cover {
 
 export const SOURCES = {
   openverse: 'Openverse',
-  itunes: 'iTunes / Tapas',
+  itunes: t.cover.itunes,
   commons: 'Wikimedia',
   unsplash: 'Unsplash',
   pexels: 'Pexels',
@@ -88,12 +89,12 @@ export function compressJpeg(render: (size: number) => (quality: number) => stri
       if (url.startsWith('data:image/jpeg') && base64Of(url).length <= MAX_COVER_BYTES) return url;
     }
   }
-  throw new Error('No se pudo reducir la imagen a menos de 256 KB.');
+  throw new Error(t.cover.tooBig);
 }
 
 const span = (from: number, to: number) => {
   if (from === to) return String(from);
-  if (from % 10 === 0 && to === from + 9) return `Años ${from < 2000 ? from % 100 : from}`;
+  if (from % 10 === 0 && to === from + 9) return t.cover.years(from < 2000 ? from % 100 : from);
   return `${from}–${to}`;
 };
 
@@ -154,7 +155,7 @@ const SEARCHES: Record<Source, (query: string, keys: PhotoKeys, fetcher: Fetcher
     // The thumbnail is served with CORS, which not every original host does.
     return (data.results ?? []).flatMap((r: any) => (r.thumbnail ? [{
       url: r.thumbnail,
-      title: r.title || 'Sin título',
+      title: r.title || t.cover.untitled,
       page: r.foreign_landing_url,
       by: joined(r.creator, r.license && `${['cc0', 'pdm'].includes(r.license) ? '' : 'CC '}${r.license.toUpperCase()} ${r.license_version ?? ''}`.trim()),
     }] : []));
@@ -205,7 +206,7 @@ const SEARCHES: Record<Source, (query: string, keys: PhotoKeys, fetcher: Fetcher
     return (data.results ?? []).map((r: any) => ({
       url: r.urls.regular,
       thumb: r.urls.small,
-      title: r.alt_description || 'Sin título',
+      title: r.alt_description || t.cover.untitled,
       page: r.links.html,
       by: joined(r.user?.name, 'Licencia Unsplash'),
     }));
@@ -216,7 +217,7 @@ const SEARCHES: Record<Source, (query: string, keys: PhotoKeys, fetcher: Fetcher
     return (data.photos ?? []).map((r: any) => ({
       url: r.src.large,
       thumb: r.src.medium,
-      title: r.alt || 'Sin título',
+      title: r.alt || t.cover.untitled,
       page: r.url,
       by: joined(r.photographer, 'Licencia Pexels'),
     }));
@@ -229,7 +230,7 @@ export async function searchPhotos(query: string, keys: PhotoKeys = {}, fetcher:
   const answers = await Promise.allSettled(sources.map(async (source) =>
     (await SEARCHES[source](query, keys, fetcher)).map((photo): Photo => ({ ...photo, source }))));
   const failed = sources.filter((_, i) => answers[i].status === 'rejected');
-  if (failed.length === sources.length) throw new Error('Ninguna fuente de fotos respondió. Vuelve a intentar en unos segundos.');
+  if (failed.length === sources.length) throw new Error(t.cover.noSources);
   const lists = answers.map((answer) => (answer.status === 'fulfilled' ? answer.value : []));
   const turns = Math.max(...lists.map((list) => list.length));
   const photos = Array.from({ length: turns }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
@@ -246,11 +247,11 @@ export function pageOf<T>(items: T[], page: number) {
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
-    const timer = setTimeout(() => reject(new Error('La imagen tardó demasiado.')), IMAGE_TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error(t.cover.slow)), IMAGE_TIMEOUT_MS);
     // Without CORS the canvas could not be exported.
     image.crossOrigin = 'anonymous';
     image.onload = () => (clearTimeout(timer), resolve(image));
-    image.onerror = () => (clearTimeout(timer), reject(new Error('No se pudo abrir la imagen.')));
+    image.onerror = () => (clearTimeout(timer), reject(new Error(t.cover.unreadable)));
     image.src = url;
   });
 }
@@ -364,7 +365,7 @@ export async function uploadCovers(
     } catch (error) {
       // A missing permission needs a new sign-in; anything else is retried after the next sync.
       if (!(error instanceof SpotifyError) || error.status !== 403) attempted.delete(attempt);
-      result = `La playlist «${name}» está guardada, pero no se pudo subir la portada. ${error instanceof Error ? error.message : ''}`;
+      result = t.cover.uploadFailed(name, error instanceof Error ? error.message : '');
     }
   }
   return result;

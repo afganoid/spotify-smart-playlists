@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 type SpotifyErrorCode =
   | 'invalid_client'
   | 'auth_cancelled'
@@ -20,18 +22,18 @@ export class SpotifyError extends Error {
 }
 
 export const expiredSession = (status?: number) =>
-  new SpotifyError('auth_expired', 'Tu sesión de Spotify venció o fue revocada. Volvé a conectar tu cuenta para seguir sincronizando.', undefined, status);
+  new SpotifyError('auth_expired', t.errors.expired, undefined, status);
 
 export const rejectedClient = (status?: number) =>
-  new SpotifyError('invalid_client', 'El Client ID no fue reconocido por Spotify. Revisalo en tu Spotify Developer Dashboard y volvé a intentar.', undefined, status);
+  new SpotifyError('invalid_client', t.errors.unknownClient, undefined, status);
 
 export const spotifyNetworkError = () =>
-  new SpotifyError('network', 'No pudimos comunicarnos con Spotify. Revisá tu conexión y volvé a intentar.');
+  new SpotifyError('network', t.errors.network);
 
 export const rateLimited = (seconds: number, waiting = false) =>
   new SpotifyError(
     'rate_limited',
-    waiting ? `Spotify pidió esperar ${seconds} s antes de reintentar.` : `Spotify limitó las solicitudes. Reintentando automáticamente en ${seconds} s…`,
+    waiting ? t.errors.mustWait(seconds) : t.errors.retrying(seconds),
     seconds,
     429,
   );

@@ -1,5 +1,6 @@
 import { SpotifyError } from './errors';
 import { normalize } from './rules';
+import { t } from './i18n';
 
 // Spotify no longer sends artist genres, and never sent their country, so both come from MusicBrainz.
 const API = 'https://musicbrainz.org/ws/2';
@@ -112,7 +113,7 @@ export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: G
       const data = response?.ok ? await response.json().catch(() => null) : null;
       if (data) return data;
     }
-    throw new SpotifyError('api_error', 'No se pudieron consultar los géneros: MusicBrainz no responde. Vuelve a intentar en unos minutos.');
+    throw new SpotifyError('api_error', t.errors.genres);
   }
 
   const search = (query: string): Promise<{ artists?: MbArtist[] }> =>

@@ -4,6 +4,7 @@ import { browserGenreStore, createGenreLookup } from './genres';
 import { attachPlayCounts, recordPlays, type PlayHistory } from './plays';
 import { ruleNeeds } from './rules';
 import { LIKED_ID, type MusicProvider, type PlaylistInfo, type TopRange, type Track } from './types';
+import { t } from './i18n';
 
 const API = 'https://api.spotify.com/v1';
 const TOP_TTL_MS = 10 * 60_000;
@@ -14,7 +15,7 @@ export interface CachedTracks {
   tracks: Track[];
   others: number;
 }
-const DESCRIPTION = 'Playlist inteligente. Se actualiza sola: los cambios hechos a mano se sobrescriben.';
+const DESCRIPTION = t.playlistDescription;
 
 export { SpotifyError } from './errors';
 
@@ -139,9 +140,9 @@ export function createSpotifyProvider(
       const detail = data?.error?.message ?? text;
       const hint =
         response.status === 403
-          ? ' Verifica que tu cuenta esté en “User Management” de la app y que el dueño de la app tenga Premium.'
+          ? t.errors.forbiddenHint
           : '';
-      throw new SpotifyError('api_error', `Spotify respondió ${response.status}: ${detail}.${hint}`, undefined, response.status);
+      throw new SpotifyError('api_error', `${t.errors.spotifyStatus(response.status, detail)}${hint}`, undefined, response.status);
     }
     return data;
   }
@@ -155,7 +156,7 @@ export function createSpotifyProvider(
       const next = parsePageUrl(page.next, current);
       if (next) next.hash = '';
       if (!next || next.origin !== current.origin || !next.pathname.startsWith('/v1/') || seen.has(next.href)) {
-        throw new SpotifyError('api_error', 'Spotify devolvió una página de la biblioteca inválida. Volvé a sincronizar.');
+        throw new SpotifyError('api_error', t.errors.badLibraryPage);
       }
       seen.add(next.href);
       page = await call(next.href);
@@ -178,7 +179,7 @@ export function createSpotifyProvider(
       if (!(error instanceof SpotifyError) || error.status !== 403) throw error;
       throw new SpotifyError(
         'api_error',
-        'Falta el permiso para leer tus temas más escuchados (user-top-read). Toca “Desconectar” (menú ☰) y vuelve a conectar Spotify para concederlo.',
+        t.errors.needTopScope,
         undefined,
         403,
       );
@@ -235,7 +236,7 @@ export function createSpotifyProvider(
     if (response.status === 401 || response.status === 403) {
       throw new SpotifyError(
         'api_error',
-        'Para subir portadas, toca “Desconectar” (menú ☰) y vuelve a conectar Spotify una vez (permiso ugc-image-upload).',
+        t.errors.needImageScope,
         undefined,
         403,
       );
@@ -245,7 +246,7 @@ export function createSpotifyProvider(
       block(path, seconds);
       throw rateLimited(seconds);
     }
-    throw new SpotifyError('api_error', `Spotify respondió ${response.status} al subir la portada.`, undefined, response.status);
+    throw new SpotifyError('api_error', t.errors.coverStatus(response.status), undefined, response.status);
   }
 
   async function recordRecentlyPlayed(force = false) {
@@ -261,7 +262,7 @@ export function createSpotifyProvider(
         recentAt = Date.now();
         recentForbidden = new SpotifyError(
           'api_error',
-          'Falta el permiso para leer tus reproducciones recientes (user-read-recently-played). Toca “Desconectar” (menú ☰) y vuelve a conectar Spotify para concederlo.',
+          t.errors.needRecentScope,
           undefined,
           403,
         );
@@ -316,7 +317,7 @@ export function createSpotifyProvider(
       return once(`playlists:${force}`, async () => {
         if (!force && listed && Date.now() - listed.at < listTtlMs) return [...listed.playlists];
         const liked = await call('/me/tracks?limit=1');
-        const result: PlaylistInfo[] = [{ id: LIKED_ID, name: 'Canciones que te gustan', total: liked.total }];
+        const result: PlaylistInfo[] = [{ id: LIKED_ID, name: t.likedSongs, total: liked.total }];
         let playlists: any[];
         try {
           playlists = await allPages('/me/playlists?limit=50');

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getStaticClientId, getStaticRefreshToken, getStaticSmartPlaylists, importStaticSmartPlaylists } from '../lib/auth';
 import { getGithubConfig } from '../lib/githubRules';
 import { GithubModal, useGithubStatus } from './GithubModal';
+import { t } from '../lib/i18n';
 
 interface Props {
   session: string;
@@ -41,7 +42,7 @@ export function HeaderMenu(props: Props) {
       <button
         className="btn"
         type="button"
-        aria-label="Menú"
+        aria-label={t.menu.label}
         aria-expanded={open}
         aria-controls="header-menu"
         onClick={() => (setOpen(!open), setNotice(''))}
@@ -77,7 +78,7 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
     if (!file) return;
     try {
       const { added, updated } = await importStaticSmartPlaylists(session, await file.text());
-      setNotice(`Reglas importadas: ${added} nuevas, ${updated} actualizadas.`);
+      setNotice(t.menu.imported(added, updated));
       onRulesChanged?.();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error));
@@ -87,11 +88,11 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
   function download() {
     const lists = getStaticSmartPlaylists(session);
     if (!lists) {
-      setNotice('Todavía no se puede saber de qué cuenta son las reglas. Probá cuando Spotify responda.');
+      setNotice(t.menu.unknownAccount);
       return;
     }
     if (lists.some((list) => !list.targetId)) {
-      setNotice('Sincronizá tus playlists en Spotify antes de exportarlas.');
+      setNotice(t.menu.syncBeforeExport);
       return;
     }
     const definitions = lists.map(({ lastSync: _lastSync, trackCount: _trackCount, error: _error, ...list }) => list);
@@ -101,7 +102,7 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
     link.download = 'smart-playlists.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    setNotice('Archivo de reglas descargado.');
+    setNotice(t.menu.exported);
   }
 
   async function copy(value: string | null, copied: string, missing: string) {
@@ -113,36 +114,36 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
       await navigator.clipboard.writeText(value);
       setNotice(copied);
     } catch {
-      setNotice('No se pudo copiar. Revisá los permisos del portapapeles.');
+      setNotice(t.menu.copyFailed);
     }
   }
 
   return (
     <div
       id="header-menu"
-      className="absolute right-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-panel p-2 text-sm shadow-2xl"
+      className="absolute right-0 z-20 mt-2 flex max-h-[calc(100dvh-6rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-panel p-2 text-sm shadow-2xl"
     >
       {account && (
         <>
           <button className="menu-item" type="button" onClick={account.onViewDemo} disabled={account.disconnecting}>
-            Ver demo
+            {t.menu.viewDemo}
           </button>
           <button className="menu-item" type="button" onClick={account.onDisconnect} disabled={account.disconnecting}>
-            Desconectar
+            {t.menu.disconnect}
           </button>
         </>
       )}
       {(clientId || hasToken || configured) && (
         <details>
-          <summary className="cursor-pointer select-none rounded-md px-3 py-2 text-neutral-400 hover:bg-raised hover:text-neutral-200">Avanzado</summary>
+          <summary className="cursor-pointer select-none rounded-md px-3 py-2 text-neutral-400 hover:bg-raised hover:text-neutral-200">{t.menu.advanced}</summary>
           <div className="flex flex-col">
           {clientId && (
             <button
               className="menu-item"
               type="button"
-              onClick={() => void copy(getStaticClientId(), 'Client ID copiado.', 'No hay un Client ID guardado.')}
+              onClick={() => void copy(getStaticClientId(), t.menu.clientIdCopied, t.menu.noClientId)}
             >
-              Copiar Client ID
+              {t.menu.copyClientId}
             </button>
           )}
           {hasToken && (
@@ -152,14 +153,14 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
                 type="button"
                 onClick={() => void copy(
                   getStaticRefreshToken(session),
-                  'Token copiado. Pegalo solo en el secreto SPOTIFY_REFRESH_TOKEN de GitHub Actions.',
-                  'Volvé a conectar Spotify antes de copiar el token.',
+                  t.menu.tokenCopied,
+                  t.menu.reconnectForToken,
                 )}
               >
-                Copiar token de renovación
+                {t.menu.copyToken}
               </button>
-              <button className="menu-item" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
-              <button className="menu-item" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
+              <button className="menu-item" type="button" onClick={download} disabled={busy}>{t.menu.exportRules}</button>
+              <button className="menu-item" type="button" onClick={() => picker.current?.click()} disabled={busy}>{t.menu.importRules}</button>
               <input
                 ref={picker}
                 type="file"
@@ -173,7 +174,7 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
             </>
           )}
           {(hasToken || configured) && (
-            <button className="menu-item" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
+            <button className="menu-item" type="button" onClick={onGithub}>{t.menu.saveToGithub}</button>
           )}
           {configured && github.message && (
             <div className={`px-3 py-1 ${github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}`}>{github.message}</div>

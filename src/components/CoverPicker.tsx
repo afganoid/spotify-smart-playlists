@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
 import { PhotoResults } from './PhotoResults';
 import type { MusicProvider, Track } from '../lib/types';
+import { t } from '../lib/i18n';
 
 export interface CoverChoice {
   cover?: Cover;
@@ -23,12 +24,12 @@ interface Props {
   onChange(choice: CoverChoice): void;
 }
 
-const MODES: [CoverMode, string][] = [['auto', 'Portada automática'], ['photo', 'Buscar foto'], ['upload', 'Subir imagen']];
+const MODES: [CoverMode, string][] = [['auto', t.cover.auto], ['photo', t.cover.photo], ['upload', t.cover.upload]];
 
 export function CoverPicker({ saved, title, era, tracks, failed, suggestion, artistImage, hasCurrent, onChange }: Props) {
   const [picked, setMode] = useState<CoverMode | 'current' | undefined>(saved?.mode);
   const mode = picked && (picked !== 'current' || hasCurrent) ? picked : hasCurrent ? 'current' : 'auto';
-  const modes = hasCurrent ? [['current', 'Portada actual'] as const, ...MODES] : MODES;
+  const modes = hasCurrent ? [['current', t.cover.current] as const, ...MODES] : MODES;
   const [auto, setAuto] = useState<string>();
   const [photo, setPhoto] = useState<Photo>();
   const [photoImage, setPhotoImage] = useState<string>();
@@ -40,7 +41,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
   const [working, setWorking] = useState(false);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
-  const caption = title.trim() || 'Nueva playlist';
+  const caption = title.trim() || t.cover.newPlaylist;
 
   useEffect(() => {
     setAuto(undefined);
@@ -120,12 +121,12 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
 
   return (
     <fieldset className="flex flex-wrap items-start gap-4 rounded-xl border border-line bg-panel p-4 max-sm:p-3">
-      <legend className="sr-only">Portada</legend>
+      <legend className="sr-only">{t.cover.title}</legend>
       <div className="flex size-40 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-base text-center text-xs text-neutral-500">
-        {image ? <img src={image} alt="Vista previa de la portada" className="size-full object-cover" /> : busy ? 'Generando portada…' : 'Sin portada nueva'}
+        {image ? <img src={image} alt={t.cover.preview} className="size-full object-cover" /> : busy ? t.cover.generating : t.cover.none}
       </div>
       <div className="min-w-60 flex-1 space-y-3">
-        <p className="text-sm font-bold">Portada</p>
+        <p className="text-sm font-bold">{t.cover.title}</p>
         <div className="flex flex-wrap gap-2">
           {modes.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'btn-primary' : 'btn'} onClick={() => (setMode(value), setError(''))}>
@@ -133,14 +134,14 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
             </button>
           ))}
         </div>
-        {mode === 'current' && <p className="text-xs text-neutral-500">No se cambia la portada que la playlist tiene en Spotify.</p>}
-        {mode === 'auto' && <p className="text-xs text-neutral-500">Con las tapas de los temas que coinciden, el título y la época.</p>}
+        {mode === 'current' && <p className="text-xs text-neutral-500">{t.cover.currentNote}</p>}
+        {mode === 'auto' && <p className="text-xs text-neutral-500">{t.cover.autoNote}</p>}
         {mode === 'photo' && (
           <>
             <div className="flex flex-wrap gap-2">
               <input
                 className="field flex-1"
-                aria-label="Buscar fotos"
+                aria-label={t.cover.searchPhotos}
                 value={query ?? suggestion}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -150,17 +151,17 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
                 }}
               />
               <button type="button" className="btn" disabled={searching || !(query ?? suggestion).trim()} onClick={() => void search()}>
-                {searching ? 'Buscando…' : 'Buscar'}
+                {searching ? t.cover.searching : t.cover.search}
               </button>
             </div>
             {found && <PhotoResults {...found} keys={keys} selected={photo?.url} onSelect={(p) => (setPhoto(p), setError(''))} />}
             <p className="text-xs text-neutral-500">
-              Cada imagen tiene su autor y licencia.{' '}
-              {credit && <a className="underline" href={credit} target="_blank" rel="noopener noreferrer">Ver la de esta foto</a>}
+              {t.cover.licence}{' '}
+              {credit && <a className="underline" href={credit} target="_blank" rel="noopener noreferrer">{t.cover.seeLicence}</a>}
               {photo?.by && ` (${photo.by})`}
             </p>
             <details className="text-xs text-neutral-500">
-              <summary className="cursor-pointer">Más fuentes (Unsplash / Pexels)</summary>
+              <summary className="cursor-pointer">{t.cover.moreSources}</summary>
               <div className="mt-2 space-y-2">
                 {([['unsplash', 'Unsplash Access Key'], ['pexels', 'Pexels API Key']] as const).map(([source, label]) => (
                   <input
@@ -179,7 +180,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
                     }}
                   />
                 ))}
-                <p>Opcional y gratis. La clave queda solo en este navegador; vuelve a buscar para usarla.</p>
+                <p>{t.cover.keyNote}</p>
               </div>
             </details>
           </>
@@ -189,7 +190,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
             <input
               type="file"
               accept="image/*"
-              aria-label="Imagen de portada"
+              aria-label={t.cover.imageFile}
               className="max-w-full text-sm"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -197,7 +198,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
               }}
             />
             <button type="button" className="btn" onClick={() => (setUpload(undefined), setMode('auto'))}>
-              Volver a la automática
+              {t.cover.backToAuto}
             </button>
           </div>
         )}

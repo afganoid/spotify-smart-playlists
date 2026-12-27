@@ -1,10 +1,12 @@
+import { t } from '../lib/i18n';
+
 export function HomeButton({ active, onClick }: { active: boolean; onClick(): void }) {
   return (
     <button
       type="button"
       className={`btn ${active ? 'border-accent text-accent' : ''}`}
-      aria-label="Inicio"
-      title="Inicio"
+      aria-label={t.home}
+      title={t.home}
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
     >

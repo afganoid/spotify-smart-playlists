@@ -1,5 +1,6 @@
 import { countryName } from '../lib/countries';
 import { LIKED_ID, type PlaylistInfo, type SmartPlaylist } from '../lib/types';
+import { lang, t } from '../lib/i18n';
 
 export interface HomeCard {
   kind: 'source' | 'smart';
@@ -37,10 +38,10 @@ interface Props {
 export function Home({ cards, tops, canCreate, onOpen, onNew }: Props) {
   const smart = cards.filter((c) => c.kind === 'smart').length;
   const stats = [
-    ['Playlists', cards.length],
-    ['Inteligentes', smart],
+    [t.overview.playlists, cards.length],
+    [t.overview.smart, smart],
     // A song in two lists counts in both.
-    ['Temas en tus listas', cards.reduce((sum, c) => sum + (c.total ?? 0), 0)],
+    [t.overview.tracks, cards.reduce((sum, c) => sum + (c.total ?? 0), 0)],
   ] as const;
   const ranking = (title: string, rows: [string, number][], label: (value: string) => string) =>
     rows.length > 0 && (
@@ -50,7 +51,7 @@ export function Home({ cards, tops, canCreate, onOpen, onNew }: Props) {
           {rows.map(([value, count]) => (
             <li key={value} className="flex justify-between gap-3">
               <span>{label(value)}</span>
-              <span className="text-neutral-500">{count} {count === 1 ? 'artista' : 'artistas'}</span>
+              <span className="text-neutral-500">{count} {t.overview.artists(count)}</span>
             </li>
           ))}
         </ol>
@@ -59,25 +60,25 @@ export function Home({ cards, tops, canCreate, onOpen, onNew }: Props) {
 
   return (
     <>
-      <h2 className="mb-4 text-2xl font-bold">Inicio</h2>
+      <h2 className="mb-4 text-2xl font-bold">{t.home}</h2>
       <dl className="mb-4 grid grid-cols-3 gap-3">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-xl border border-line bg-panel p-3">
             <dt className="text-xs uppercase tracking-widest text-neutral-500">{label}</dt>
-            <dd className="text-2xl font-bold">{value.toLocaleString('es')}</dd>
+            <dd className="text-2xl font-bold">{value.toLocaleString(lang)}</dd>
           </div>
         ))}
       </dl>
       {(tops.genres.length > 0 || tops.countries.length > 0) && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          {ranking('Géneros más frecuentes', tops.genres, (genre) => genre)}
-          {ranking('Países más frecuentes', tops.countries, countryName)}
+          {ranking(t.overview.topGenres, tops.genres, (genre) => genre)}
+          {ranking(t.overview.topCountries, tops.countries, countryName)}
         </div>
       )}
       {smart === 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-3 text-sm text-neutral-400">
-          <span className="min-w-60 flex-1">Todavía no tienes playlists inteligentes. Elige una lista origen y define tus reglas.</span>
-          <button className="btn-primary" onClick={onNew} disabled={!canCreate}>Nueva playlist inteligente</button>
+          <span className="min-w-60 flex-1">{t.overview.noSmart}</span>
+          <button className="btn-primary" onClick={onNew} disabled={!canCreate}>{t.overview.newSmart}</button>
         </div>
       )}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
@@ -97,11 +98,11 @@ export function Home({ cards, tops, canCreate, onOpen, onNew }: Props) {
               )}
               <span className="font-semibold [overflow-wrap:anywhere]">{card.name}</span>
               <span className="text-xs text-neutral-500">
-                {card.total === undefined ? 'Sin sincronizar' : `${card.total} ${card.total === 1 ? 'tema' : 'temas'}`}
-                {card.failed && ' · ⚠️ Error'}
+                {card.total === undefined ? t.overview.notSynced : t.overview.trackCount(card.total)}
+                {card.failed && ` · ⚠️ ${t.overview.failed}`}
               </span>
               {card.kind === 'smart' && (
-                <span className="mt-1 self-start rounded-full border border-accent px-2 text-xs text-accent">Inteligente</span>
+                <span className="mt-1 self-start rounded-full border border-accent px-2 text-xs text-accent">{t.overview.badge}</span>
               )}
             </button>
           </li>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { previewDemoTrack, type DemoLibrary } from '../lib/demo';
 import { sourceIds, type SmartPlaylist, type Track } from '../lib/types';
 import { Modal } from './Modal';
+import { lang, t } from '../lib/i18n';
 
 interface Props {
   library: DemoLibrary;
@@ -23,7 +24,7 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
   const playlist = sources.find((p) => p.id === playlistId)!;
   const available = library.catalog
     .filter((t) => !playlist.trackIds.includes(t.id))
-    .sort((a, b) => a.artists[0].localeCompare(b.artists[0], 'es'));
+    .sort((a, b) => a.artists[0].localeCompare(b.artists[0], lang));
   const smartForSource = smart.filter((s) => sourceIds(s).includes(playlistId));
   const preferred = smartForSource.find((s) => s.id === preferredSmartId);
   const destinations = (track: Track, lists: SmartPlaylist[]) => (lists.length ? previewDemoTrack(library, playlistId, track, lists) : []);
@@ -55,21 +56,21 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
   const cut = uncapped.filter((s) => !matching.some((m) => m.id === s.id));
   const names = (lists: SmartPlaylist[]) => lists.map((s) => s.name).join(', ');
   const verdict = [
-    matching.length && `Entrará en: ${names(matching)}`,
-    cut.length && `Cumple las reglas, pero queda fuera por el límite de: ${names(cut)}`,
+    matching.length && t.addTrack.willEnter(names(matching)),
+    cut.length && t.addTrack.cut(names(cut)),
   ]
     .filter(Boolean)
     .join('. ');
   const fields = [
-    ['title', 'Título'],
-    ['artist', 'Artista / Banda'],
-    ['album', 'Álbum (opcional)'],
-    ['year', 'Año'],
-    ['duration', 'Duración (m:ss)'],
+    ['title', t.addTrack.trackTitle],
+    ['artist', t.addTrack.artist],
+    ['album', t.addTrack.album],
+    ['year', t.addTrack.year],
+    ['duration', t.addTrack.duration],
   ] as const;
 
   return (
-    <Modal title="Agregar tema a la lista origen" onClose={onClose}>
+    <Modal title={t.addTrack.title} onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -78,7 +79,7 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
         }}
       >
         <label className="flex flex-col gap-1 text-xs text-neutral-400">
-          Lista origen
+          {t.builder.source}
           <select className="field" value={playlistId} onChange={(e) => (setPlaylistId(e.target.value), setChoice(''))}>
             {sources.map((p) => (
               <option key={p.id} value={p.id}>
@@ -88,14 +89,14 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-neutral-400">
-          Tema
+          {t.addTrack.track}
           <select className="field" value={selected} onChange={(e) => setChoice(e.target.value)}>
-            {available.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.artists[0]} — {t.title} ({t.year})
+            {available.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.artists[0]} — {option.title} ({option.year})
               </option>
             ))}
-            <option value={CUSTOM}>Otro tema (escribirlo a mano)…</option>
+            <option value={CUSTOM}>{t.addTrack.other}</option>
           </select>
         </label>
         {selected === CUSTOM && (
@@ -110,11 +111,11 @@ export function AddTrackModal({ library, smart, initialPlaylistId, preferredSmar
         )}
         <p className="text-sm text-neutral-400" role="status">
           {!track
-            ? 'Completa título, artista, año y duración.'
-            : verdict || 'No entrará en ninguna playlist inteligente de esta lista.'}
+            ? t.addTrack.incomplete
+            : verdict || t.addTrack.none}
         </p>
         <button className="btn-primary" disabled={!track}>
-          Agregar
+          {t.addTrack.add}
         </button>
       </form>
     </Modal>

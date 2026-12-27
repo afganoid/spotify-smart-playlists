@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { countryName } from '../lib/countries';
 import type { PlayHistory } from '../lib/plays';
 import type { MusicProvider, Track } from '../lib/types';
+import { lang, t } from '../lib/i18n';
 
 const clock = (ms: number) => {
   const seconds = Math.floor(ms / 1000);
@@ -28,8 +29,8 @@ function useColumns<K extends 'genres' | 'artistCountries' | 'playCount'>(
     );
     return () => void (cancelled = true);
   }, [tracks, lookup]);
-  return (t: Track, key: K) => {
-    const value = t[key] ?? (found.get(t.uri)?.[key] as Track[K]);
+  return (track: Track, key: K) => {
+    const value = track[key] ?? (found.get(track.uri)?.[key] as Track[K]);
     return { value, loading: !value && Boolean(lookup) && failed !== tracks };
   };
 }
@@ -51,12 +52,12 @@ export interface Sort {
 
 /** Ascending, descending, then back to the list's own order. */
 export function nextSort(sort: Sort | null, column: string): Sort | null {
-  if (column === '#') return null;
+  if (column === 'number') return null;
   if (sort?.column !== column) return { column, direction: 'asc' };
   return sort.direction === 'asc' ? { column, direction: 'desc' } : null;
 }
 
-const collator = new Intl.Collator('es', { sensitivity: 'base' });
+const collator = new Intl.Collator(lang, { sensitivity: 'base' });
 
 /** Unknown values go last either way, and ties keep the list's order. */
 export function sortRows<T>(rows: T[], direction: Sort['direction'], value: (row: T) => SortValue) {
@@ -80,7 +81,7 @@ interface Props {
   onRemoveTrack?: (track: Track) => void;
 }
 
-export function TrackTable({ tracks, provider, playCounts, withPopularity, withAdded, emptyMessage = 'Sin temas.', onRemoveTrack }: Props) {
+export function TrackTable({ tracks, provider, playCounts, withPopularity, withAdded, emptyMessage = t.table.empty, onRemoveTrack }: Props) {
   // One lookup brings both the genres and the countries.
   const artists = useColumns<'genres' | 'artistCountries'>(tracks, provider?.withGenres);
   const plays = useColumns<'playCount'>(tracks, playCounts ? undefined : provider?.withPlayCounts);
@@ -88,20 +89,21 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
   if (tracks.length === 0) {
     return <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-neutral-500">{emptyMessage}</p>;
   }
-  const playsOf = (t: Track) => (playCounts ? playCounts[t.uri] : plays(t, 'playCount').value) ?? 0;
-  const columns: Record<string, (t: Track) => SortValue> = {
-    '#': () => null,
-    'Título': (t) => t.title,
-    'Artista': (t) => t.artists.join(', '),
-    'Álbum': (t) => t.album,
-    'Año': (t) => t.year,
-    'Duración': (t) => t.durationMs,
-    'Género': (t) => artists(t, 'genres').value?.join(', '),
-    'País': (t) => artists(t, 'artistCountries').value?.map(countryName).join(', '),
-    ...(withPopularity ? { Popularidad: (t: Track) => t.popularity } : {}),
-    ...(withAdded ? { Agregado: (t: Track) => (t.addedAt ? Date.parse(t.addedAt) : null) } : {}),
-    'Reproducciones': playsOf,
+  const playsOf = (track: Track) => (playCounts ? playCounts[track.uri] : plays(track, 'playCount').value) ?? 0;
+  const columns: Record<string, (track: Track) => SortValue> = {
+    number: () => null,
+    title: (track) => track.title,
+    artist: (track) => track.artists.join(', '),
+    album: (track) => track.album,
+    year: (track) => track.year,
+    duration: (track) => track.durationMs,
+    genre: (track) => artists(track, 'genres').value?.join(', '),
+    country: (track) => artists(track, 'artistCountries').value?.map(countryName).join(', '),
+    ...(withPopularity ? { popularity: (track: Track) => track.popularity } : {}),
+    ...(withAdded ? { added: (track: Track) => (track.addedAt ? Date.parse(track.addedAt) : null) } : {}),
+    plays: playsOf,
   };
+  const header = (column: string) => (column === 'number' ? '#' : t.table.columns[column as keyof typeof t.table.columns]);
   const numbered = tracks.map((track, index) => ({ track, index }));
   const sorted = sort && Object.hasOwn(columns, sort.column);
   const rows = sorted ? sortRows(numbered, sort.direction, (row) => columns[sort.column](row.track)) : numbered;
@@ -111,24 +113,24 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
       <div className="flex gap-2 border-b border-line p-2 sm:hidden">
         <select
           className="field min-w-0 flex-1"
-          aria-label="Ordenar temas por"
-          value={sorted ? sort.column : '#'}
+          aria-label={t.table.sortTracksBy}
+          value={sorted ? sort.column : 'number'}
           onChange={(e) => setSort(nextSort(null, e.target.value))}
         >
-          {Object.keys(columns).map((h) => <option key={h} value={h}>{h === '#' ? 'Orden original' : h}</option>)}
+          {Object.keys(columns).map((h) => <option key={h} value={h}>{h === 'number' ? t.table.originalOrder : header(h)}</option>)}
         </select>
         {sorted && (
           <button
             type="button"
             className="btn"
-            aria-label={sort.direction === 'asc' ? 'Orden ascendente; cambiar a descendente' : 'Orden descendente; cambiar a ascendente'}
+            aria-label={sort.direction === 'asc' ? t.table.ascending : t.table.descending}
             onClick={() => setSort({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })}
           >
             {arrow}
           </button>
         )}
       </div>
-      <table role="table" aria-label="Temas" className="w-full text-left text-sm max-sm:block">
+      <table role="table" aria-label={t.table.label} className="w-full text-left text-sm max-sm:block">
         <thead role="rowgroup" className="bg-raised text-xs uppercase text-neutral-400 max-sm:sr-only">
           <tr role="row">
             {Object.keys(columns).map((h) => {
@@ -141,55 +143,55 @@ export function TrackTable({ tracks, provider, playCounts, withPopularity, withA
                   aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                   className="px-3 py-2 font-semibold"
                 >
-                  <span className="sm:hidden">{h}</span>
+                  <span className="sm:hidden">{header(h)}</span>
                   <button
                     type="button"
                     className={`cursor-pointer font-semibold uppercase whitespace-nowrap hover:text-neutral-100 max-sm:hidden ${active ? 'text-accent' : ''}`}
-                    title={h === '#' ? 'Orden original' : `Ordenar por ${h.toLowerCase()}`}
+                    title={h === 'number' ? t.table.originalOrder : t.table.sortBy(header(h))}
                     onClick={() => setSort(nextSort(sort, h))}
                   >
-                    {h}
+                    {header(h)}
                     {/* Always takes its space, so sorting doesn't move the columns. */}
-                    {h !== '#' && <span aria-hidden="true" className={`ml-1 inline-block w-2 ${active ? '' : 'invisible'}`}>{arrow}</span>}
+                    {h !== 'number' && <span aria-hidden="true" className={`ml-1 inline-block w-2 ${active ? '' : 'invisible'}`}>{arrow}</span>}
                   </button>
                 </th>
               );
             })}
-            {onRemoveTrack && <th role="columnheader" scope="col" className="px-3 py-2 text-right font-semibold">Acciones</th>}
+            {onRemoveTrack && <th role="columnheader" scope="col" className="px-3 py-2 text-right font-semibold">{t.table.actions}</th>}
           </tr>
         </thead>
         <tbody role="rowgroup" className="max-sm:block">
-          {rows.map(({ track: t, index: i }) => (
-            <tr key={`${t.uri}-${i}`} role="row" className="odd:bg-panel hover:bg-accent/10 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-3 max-sm:py-2 max-sm:[overflow-wrap:anywhere]">
+          {rows.map(({ track, index: i }) => (
+            <tr key={`${track.uri}-${i}`} role="row" className="odd:bg-panel hover:bg-accent/10 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-3 max-sm:py-2 max-sm:[overflow-wrap:anywhere]">
               <td role="cell" className="text-neutral-500 max-sm:row-span-3 sm:px-3 sm:py-1.5">{i + 1}</td>
-              <td role="cell" className="font-medium max-sm:col-start-2 max-sm:row-start-1 sm:px-3 sm:py-1.5">{t.title}</td>
-              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-2 sm:px-3 sm:py-1.5">{t.artists.join(', ')}</td>
-              <td role="cell" className="text-neutral-400 max-sm:col-start-2 max-sm:row-start-3 sm:px-3 sm:py-1.5">{t.album}</td>
-              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right max-sm:text-neutral-400 sm:px-3 sm:py-1.5">{t.year ?? '—'}</td>
-              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right sm:px-3 sm:py-1.5">{clock(t.durationMs)}</td>
+              <td role="cell" className="font-medium max-sm:col-start-2 max-sm:row-start-1 sm:px-3 sm:py-1.5">{track.title}</td>
+              <td role="cell" className="max-sm:col-start-2 max-sm:row-start-2 sm:px-3 sm:py-1.5">{track.artists.join(', ')}</td>
+              <td role="cell" className="text-neutral-400 max-sm:col-start-2 max-sm:row-start-3 sm:px-3 sm:py-1.5">{track.album}</td>
+              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right max-sm:text-neutral-400 sm:px-3 sm:py-1.5">{track.year ?? '—'}</td>
+              <td role="cell" className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right sm:px-3 sm:py-1.5">{clock(track.durationMs)}</td>
               <td role="cell" className="max-sm:col-start-2 max-sm:row-start-4 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
-                <span aria-hidden="true" className="sm:hidden">Género: </span>{listCell(artists(t, 'genres'))}
+                <span aria-hidden="true" className="sm:hidden">{t.table.columns.genre}: </span>{listCell(artists(track, 'genres'))}
               </td>
               <td role="cell" className="max-sm:col-start-2 max-sm:row-start-5 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
-                <span aria-hidden="true" className="sm:hidden">País: </span>{countryCell(artists(t, 'artistCountries'))}
+                <span aria-hidden="true" className="sm:hidden">{t.table.columns.country}: </span>{countryCell(artists(track, 'artistCountries'))}
               </td>
               {withPopularity && (
                 <td role="cell" className="max-sm:col-start-2 max-sm:row-start-6 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
-                  <span aria-hidden="true" className="sm:hidden">Popularidad: </span>{t.popularity ?? '—'}
+                  <span aria-hidden="true" className="sm:hidden">{t.table.columns.popularity}: </span>{track.popularity ?? '—'}
                 </td>
               )}
               {withAdded && (
                 <td role="cell" className="max-sm:col-start-2 max-sm:row-start-7 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
-                  <span aria-hidden="true" className="sm:hidden">Agregado: </span>{t.addedAt ? new Date(t.addedAt).toLocaleDateString('es') : '—'}
+                  <span aria-hidden="true" className="sm:hidden">{t.table.columns.added}: </span>{track.addedAt ? new Date(track.addedAt).toLocaleDateString(lang) : '—'}
                 </td>
               )}
               <td role="cell" className="max-sm:col-start-2 max-sm:row-start-8 max-sm:text-xs max-sm:text-neutral-400 sm:px-3 sm:py-1.5">
-                <span aria-hidden="true" className="sm:hidden">Reproducciones: </span>{playsOf(t)}
+                <span aria-hidden="true" className="sm:hidden">{t.table.columns.plays}: </span>{playsOf(track)}
               </td>
               {onRemoveTrack && (
                 <td role="cell" className="text-right max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-3 max-sm:self-end sm:px-3 sm:py-1.5">
-                  <button type="button" className="btn" aria-label={`Quitar de la lista: ${t.title}`} onClick={() => onRemoveTrack(t)}>
-                    Quitar
+                  <button type="button" className="btn" aria-label={t.table.removeNamed(track.title)} onClick={() => onRemoveTrack(track)}>
+                    {t.table.remove}
                   </button>
                 </td>
               )}

@@ -3,6 +3,7 @@ import App from './App';
 import './index.css';
 import { callbackPath, completeLogin } from './lib/auth';
 import { save } from './lib/storage';
+import { lang, t } from './lib/i18n';
 
 async function start() {
   // Spotify only accepts loopback redirect URIs written as an IP address.
@@ -20,6 +21,8 @@ async function start() {
     }
     window.history.replaceState(null, '', import.meta.env.BASE_URL);
   }
+  document.documentElement.lang = lang;
+  document.title = t.appName;
   createRoot(document.getElementById('root')!).render(<App loginError={loginError} />);
 }
 

@@ -25,6 +25,8 @@ import { knownTops } from './lib/genres';
 import { load, save } from './lib/storage';
 import { syncAll, type SyncHooks } from './lib/sync';
 import { LIKED_ID, sourceIds, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
+import { ActivityButton } from './components/ActivityButton';
+import { lang, t } from './lib/i18n';
 
 const POLL_MS = 30_000;
 /** Without a server the page is what syncs, and every round costs Spotify requests. */
@@ -53,7 +55,7 @@ export async function finishSpotifySave(
 export function OpenInSpotify({ targetId }: { targetId: string }) {
   return (
     <a className="btn" href={`https://open.spotify.com/playlist/${targetId}`} target="_blank" rel="noopener noreferrer">
-      Abrir en Spotify
+      {t.app.openInSpotify}
     </a>
   );
 }
@@ -85,6 +87,11 @@ export default function App({ loginError }: { loginError: Error | null }) {
     currentEditor.current = draft === null ? null : { draft };
     setEditor(currentEditor.current);
   }, []);
+  const [activity, setActivity] = useState(() => load('activityOpen', () => true));
+  const showActivity = (open: boolean) => {
+    save('activityOpen', open);
+    setActivity(open);
+  };
   const [selection, setSelection] = useState<Selection>({ kind: 'home' });
   const [playlists, setPlaylists] = useState<PlaylistInfo[]>([]);
   const [shown, setShown] = useState<{ id: string; tracks: Track[] } | null>(null);
@@ -404,7 +411,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
       writeCover(id, cover);
       setCoverSaves((n) => n + 1);
     } catch {
-      setCoverError('No queda espacio en el navegador para guardar la portada.');
+      setCoverError(t.app.noRoomForCover);
     }
   };
 
@@ -497,8 +504,8 @@ export default function App({ loginError }: { loginError: Error | null }) {
   };
 
   const removeSmart = (list: SmartPlaylist) => {
-    const keep = mode === 'spotify' ? ' La playlist ya creada en Spotify no se borra; solo deja de actualizarse.' : '';
-    if (!dataKey || !window.confirm(`¿Eliminar la playlist inteligente “${list.name}”?${keep}`)) return;
+    const keep = mode === 'spotify' ? t.app.keptInSpotify : '';
+    if (!dataKey || !window.confirm(`${t.app.confirmRemoveRules(list.name)}${keep}`)) return;
     removeCover(list.id);
     if (mode === 'spotify') {
       syncSpotify(false, (lists) => lists.filter((s) => s.id !== list.id));
@@ -521,14 +528,14 @@ export default function App({ loginError }: { loginError: Error | null }) {
     if (!dataKey || name === undefined) return;
     const readers = smart.filter((s) => s !== list && playlistId && sourceIds(s).includes(playlistId));
     const followed = mode === 'spotify' && info?.ownerId !== undefined && info.ownerId !== user?.id;
-    const effect = !playlistId ? 'Se eliminan sus reglas.'
-      : mode === 'demo' ? 'Se borra de la demo.'
-      : followed ? 'No es tuya: se quita de tu biblioteca de Spotify.'
-      : 'Se borra de tu biblioteca de Spotify, con los temas que tenga.';
+    const effect = !playlistId ? t.app.deleteRulesOnly
+      : mode === 'demo' ? t.app.deleteDemo
+      : followed ? t.app.deleteFollowed
+      : t.app.deleteOwned;
     const warning = [
-      `¿Borrar la playlist “${name}”? ${effect}`,
-      list && playlistId ? 'También se eliminan sus reglas.' : '',
-      readers.length ? `La usan como origen: ${readers.map((s) => s.name).join(', ')}. Dejarán de actualizarse.` : '',
+      `${t.app.confirmDelete(name)} ${effect}`,
+      list && playlistId ? t.app.rulesAlsoDeleted : '',
+      readers.length ? t.app.usedAsSource(readers.map((s) => s.name).join(', ')) : '',
     ].filter(Boolean).join('\n');
     if (!window.confirm(warning)) return;
     const gone = (s: SmartPlaylist) => s.id === list?.id || Boolean(playlistId) && s.targetId === playlistId;
@@ -591,7 +598,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
   };
 
   const resetDemo = () => {
-    if (!window.confirm('¿Volver los datos de demostración al estado inicial?')) return;
+    if (!window.confirm(t.app.confirmResetDemo)) return;
     save(DEMO_LIBRARY_KEY, createDemoLibrary());
     save('data.demo', createDemoData());
     createDemoData().smartPlaylists.forEach((s) => removeCover(s.id));
@@ -610,40 +617,42 @@ export default function App({ loginError }: { loginError: Error | null }) {
 
   const sourceName = (id: string) => playlists.find((p) => p.id === id)?.name ?? '…';
 
+  // Side by side, only the columns scroll; `relative` keeps their positioned content from stretching the page.
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen">
+    <div className="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3">
         <h1 className="text-lg font-bold tracking-tight">
-          <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title="Ir al inicio" onClick={() => open({ kind: 'home' })}>
-            <Logo /> Playlists inteligentes
+          <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
+            <Logo /> {t.appName}
           </button>
         </h1>
         <div
           className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto font-mono text-xs text-emerald-200/80 shadow-inner max-sm:basis-full max-sm:[overflow-wrap:anywhere]"
           role="status"
         >
-          <div>{mode === 'demo' ? 'MODO DEMO' : sessionError ? 'SESIÓN VENCIDA' : user ? `SPOTIFY · ${user.name}` : 'CONECTANDO…'}</div>
-          <div>{syncPaused ? 'Sincronización en pausa' : busy ? 'Sincronizando…' : mode === 'spotify'
-            ? `${lastRun ? `Sincronizado ${lastRun.toLocaleTimeString('es')} · ` : ''}${isStaticMode() ? 'Sincronización local' : '2do plano en servidor'}`
-            : lastRun ? `Sincronizado ${lastRun.toLocaleTimeString('es')} · cada 30 s` : 'Sin sincronizar'}</div>
+          <div>{mode === 'demo' ? t.app.demoMode : sessionError ? t.app.sessionExpired : user ? `SPOTIFY · ${user.name}` : t.app.connecting}</div>
+          <div>{syncPaused ? t.app.syncPaused : busy ? t.app.syncing : mode === 'spotify'
+            ? `${lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ` : ''}${isStaticMode() ? t.app.localSync : t.app.serverSync}`
+            : lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ${t.app.every30s}` : t.app.notSynced}</div>
         </div>
         <button className="btn max-sm:px-3" onClick={() => void sync(true)} disabled={busy || syncPaused}>
-          ⟳ Sincronizar ahora
+          ⟳ {t.app.syncNow}
         </button>
         {mode === 'demo' && (
           <>
             <button className="btn-primary max-sm:px-3" onClick={() => (hasSession() ? switchMode('spotify') : void reconnect())}>
-              Conectar con Spotify
+              {t.app.connectSpotify}
             </button>
             {!hasSession() && preferredClientId() && (
               <button className="text-xs text-neutral-400 underline" onClick={() => setConnecting(true)}>
-                Usar otro Client ID
+                {t.app.otherClientId}
               </button>
             )}
           </>
         )}
         <div className="flex items-center gap-2">
           <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
+          <ActivityButton open={activity} onClick={() => showActivity(!activity)} />
           <HeaderMenu
             key={session}
             session={session}
@@ -657,14 +666,13 @@ export default function App({ loginError }: { loginError: Error | null }) {
       {mode === 'demo' && (
         <div className="flex flex-wrap items-center gap-3 border-b border-line bg-accent/10 px-4 py-2 text-sm">
           <span className="min-w-60 flex-1 max-sm:basis-full">
-            Estás probando con datos de ejemplo. Agrega un tema a una lista origen y mira cómo las playlists inteligentes se
-            actualizan solas.
+            {t.app.demoBanner}
           </span>
           <button className="btn-primary max-sm:min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-center" onClick={() => setAdding(true)}>
-            + Agregar tema a la lista origen
+            {t.app.addToSource}
           </button>
           <button className="btn max-sm:px-3" onClick={resetDemo}>
-            Reiniciar demo
+            {t.app.resetDemo}
           </button>
         </div>
       )}
@@ -674,15 +682,15 @@ export default function App({ loginError }: { loginError: Error | null }) {
           {canRetryLogin && (
             <>
               <button className="btn-primary" onClick={() => setConnecting(true)}>
-                {noticeCode === 'invalid_client' ? 'Cambiar Client ID' : 'Reintentar conexión'}
+                {noticeCode === 'invalid_client' ? t.app.changeClientId : t.app.retryConnection}
               </button>
               <button className="btn" onClick={() => (mode === 'demo' ? setNotice(null) : viewDemo())} disabled={disconnecting}>
-                Seguir en modo demo
+                {t.app.stayInDemo}
               </button>
             </>
           )}
           <button className="btn" onClick={() => setNotice(null)}>
-            Cerrar
+            {t.close}
           </button>
         </div>
       )}
@@ -690,20 +698,20 @@ export default function App({ loginError }: { loginError: Error | null }) {
         <div className="flex flex-wrap items-center gap-3 border-b border-red-900 bg-red-950 px-4 py-2 text-sm text-red-200">
           <span role="alert" className="flex-1">{sessionError.message}</span>
           {sessionError.code === 'invalid_client' ? (
-            <button className="btn-primary" onClick={() => setConnecting(true)}>Cambiar Client ID</button>
+            <button className="btn-primary" onClick={() => setConnecting(true)}>{t.app.changeClientId}</button>
           ) : (
-            <button className="btn-primary" onClick={() => void reconnect()}>Volver a conectar</button>
+            <button className="btn-primary" onClick={() => void reconnect()}>{t.app.reconnect}</button>
           )}
-          <button className="btn" onClick={() => void disconnectSpotify()} disabled={disconnecting}>Usar modo demo</button>
+          <button className="btn" onClick={() => void disconnectSpotify()} disabled={disconnecting}>{t.app.useDemo}</button>
         </div>
       )}
       {Boolean(rateLimitUntil) && (
         <div className="border-b border-amber-900 bg-amber-950 px-4 py-2 text-sm text-amber-200">
-          <span role="alert">Spotify limitó las solicitudes. Reintentando automáticamente</span> en {waitLabel(countdown)}…
+          <span role="alert">{t.app.rateLimited}</span> {t.app.retryIn(waitLabel(countdown))}
           {limit && (
             <span className="block text-xs text-amber-400">
-              Consulta frenada: {limit.path}
-              {!limit.told && ' · Spotify no dejó saber cuánto hay que esperar'}
+              {t.app.blockedRequest(limit.path)}
+              {!limit.told && t.app.waitUnknown}
             </span>
           )}
         </div>
@@ -715,8 +723,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
       )}
       {mode === 'spotify' && partialLibrary && !syncPaused && (
         <div role="status" className="border-b border-amber-900 bg-amber-950 px-4 py-2 text-sm text-amber-200">
-          Spotify no está dejando leer tu lista de playlists (/me/playlists). Puede que falten algunas; Canciones que te
-          gustan sigue disponible y se reintenta solo.
+          {t.app.partialLibrary}
         </div>
       )}
       {error && !syncPaused && (
@@ -735,7 +742,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
         <Sidebar
           sources={sources}
           smart={smart}
@@ -743,10 +750,11 @@ export default function App({ loginError }: { loginError: Error | null }) {
           onSelect={open}
           onDelete={sessionError || rateLimitUntil ? undefined : deletePlaylist}
           onNew={() => createSmart()}
+          activityShown={activity}
           canCreate={dataKey !== null && sources.length > 0 && !emptyLibrary && !sessionError}
         />
 
-        <main className="min-w-0 flex-1 overflow-auto p-4 lg:p-6">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-auto p-4 lg:p-6">
           {editing ? (
             <fieldset disabled={savingSpotify}>
               <RuleBuilder
@@ -770,42 +778,42 @@ export default function App({ loginError }: { loginError: Error | null }) {
           ) : selected || source ? (
             <>
               <div className="mb-4 flex flex-wrap items-end gap-3">
-                {selectedCover && <img src={selectedCover.image} alt="Portada" className="size-20 rounded-md object-cover" />}
+                {selectedCover && <img src={selectedCover.image} alt={t.app.cover} className="size-20 rounded-md object-cover" />}
                 <div className="min-w-0 flex-1 max-sm:basis-full max-sm:[overflow-wrap:anywhere]">
                   <p className="text-xs uppercase tracking-widest text-neutral-500">
-                    {selected ? '⚙ Playlist inteligente' : 'Lista origen'}
+                    {selected ? `⚙ ${t.app.smartPlaylist}` : t.app.sourceList}
                   </p>
                   <h2 className="text-2xl font-bold">{selected?.name ?? source!.name}</h2>
                   {selected && (
                     <p className="mt-1 text-sm text-neutral-400">
-                      Desde <b>{sourceIds(selected).map(sourceName).join(', ')}</b> · {describeCriteria(selected)}
+                      {t.app.from} <b>{sourceIds(selected).map(sourceName).join(', ')}</b> · {describeCriteria(selected)}
                     </p>
                   )}
                   {selected?.keepExistingTracks && (
                     <p className="mt-1 inline-block rounded-full border border-accent px-2 py-0.5 text-xs text-accent">
-                      Mantiene sus temas · solo agrega nuevos
+                      {t.app.keepsTracks}
                     </p>
                   )}
                 </div>
                 {source && targets.some((p) => p.id === source.id) && (
                   <button className="btn" onClick={() => createSmart(source)} disabled={Boolean(sessionError)}>
-                    Agregar reglas
+                    {t.app.addRules}
                   </button>
                 )}
                 {selected && (
                   <>
                     {mode === 'spotify' && selected.targetId && <OpenInSpotify targetId={selected.targetId} />}
                     <button className="btn" onClick={() => setEditing(selected)} disabled={Boolean(sessionError)}>
-                      Editar reglas
+                      {t.app.editRules}
                     </button>
                     <button className="btn" onClick={() => removeSmart(selected)} disabled={Boolean(sessionError)}>
-                      Eliminar
+                      {t.app.delete}
                     </button>
                   </>
                 )}
                 {source && mode === 'demo' && (
                   <button className="btn" onClick={() => setAdding(true)}>
-                    + Agregar tema
+                    {t.app.addTrack}
                   </button>
                 )}
               </div>
@@ -814,7 +822,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
                   <span className="flex-1">{selected.error}</span>
                   {selected.targetId && !playlists.some((p) => p.id === selected.targetId) && (
                     <button className="btn" onClick={() => recreate(selected)} disabled={Boolean(sessionError)}>
-                      Volver a crear
+                      {t.app.recreate}
                     </button>
                   )}
                 </div>
@@ -830,18 +838,18 @@ export default function App({ loginError }: { loginError: Error | null }) {
                   onRemoveTrack={source && mode === 'demo' ? (track) => removeTrack(source.id, track) : undefined}
                 />
               ) : (
-                <p className="text-sm text-neutral-500">{selected?.error ? '' : 'Cargando temas…'}</p>
+                <p className="text-sm text-neutral-500">{selected?.error ? '' : t.app.loadingTracks}</p>
               )}
             </>
           ) : emptyLibrary ? (
             <div className="mx-auto mt-16 max-w-md text-center text-neutral-400">
-              <h2 className="mb-2 text-xl font-bold text-white">Tu biblioteca de Spotify está vacía</h2>
+              <h2 className="mb-2 text-xl font-bold text-white">{t.app.emptyLibrary}</h2>
               <p className="mb-4">
-                Agregá al menos una canción a «Canciones que te gustan» o creá una playlist en Spotify para armar listas inteligentes.
+                {t.app.emptyLibraryHint}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
-                <button className="btn-primary" onClick={() => void sync(true)} disabled={syncing || syncPaused}>Volver a verificar</button>
-                <button className="btn" onClick={viewDemo} disabled={disconnecting}>Probar modo demo</button>
+                <button className="btn-primary" onClick={() => void sync(true)} disabled={syncing || syncPaused}>{t.app.checkAgain}</button>
+                <button className="btn" onClick={viewDemo} disabled={disconnecting}>{t.app.tryDemo}</button>
               </div>
             </div>
           ) : dataKey ? (
@@ -853,11 +861,13 @@ export default function App({ loginError }: { loginError: Error | null }) {
               onNew={() => createSmart()}
             />
           ) : (
-            <p className="mt-16 text-center text-neutral-400">{syncPaused || error ? '' : 'Conectando con tu cuenta…'}</p>
+            <p className="mt-16 text-center text-neutral-400">{syncPaused || error ? '' : t.app.connectingAccount}</p>
           )}
         </main>
 
-        <SyncLog entries={data.log} smart={smart} onOpen={(id) => open({ kind: 'smart', id })} />
+        {activity && (
+          <SyncLog entries={data.log} smart={smart} onOpen={(id) => open({ kind: 'smart', id })} onClose={() => showActivity(false)} />
+        )}
       </div>
 
       {connecting && <ConnectModal onClose={() => setConnecting(false)} />}

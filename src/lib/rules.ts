@@ -1,14 +1,11 @@
 import { countryNames, isCountryCode } from './countries';
 import type { Criteria, LimitUnit, NumberField, Rule, RuleNode, SortKey, TextField, TopRange, Track } from './types';
+import { t } from './i18n';
 
 export const isTextField = (field: Rule['field']): field is TextField =>
   field === 'artist' || field === 'genre' || field === 'country' || field === 'title' || field === 'album';
 
-export const TOP_RANGES: Record<TopRange, string> = {
-  short_term: 'Últimas 4 semanas',
-  medium_term: 'Últimos 6 meses',
-  long_term: 'De siempre',
-};
+export const TOP_RANGES: Record<TopRange, string> = t.topRanges;
 
 const isTopRange = (value: string): value is TopRange => Object.hasOwn(TOP_RANGES, value);
 
