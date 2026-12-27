@@ -2,11 +2,11 @@
 export function Logo() {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}assets/brand/logos/logo-horizontal-dark-white.svg`}
+      src={`${import.meta.env.BASE_URL}assets/brand/logos/logo-stacked-dark-white.svg`}
       alt="Smart Playlists"
-      width={529}
+      width={314}
       height={100}
-      className="block h-[30px] w-auto max-w-full"
+      className="block h-11 w-auto max-w-full"
     />
   );
 }
