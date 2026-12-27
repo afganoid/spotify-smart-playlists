@@ -112,14 +112,33 @@ describe('stacked header', () => {
   it('joins the logo\'s row with sync, as an icon, next to the menu', async () => {
     browser(['en-US']);
     const html = await renderApp();
-    expect(html).toMatch(/<button class="btn relative max-lg:order-2 max-lg:w-11 max-lg:px-0" title="Sync now"><span aria-hidden="true">⟳<\/span> <span class="max-lg:sr-only">Sync now</);
+    expect(html).toMatch(/<button class="btn relative max-lg:order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title="Sync now"><span aria-hidden="true" class="max-lg:hidden">⟳<\/span><svg aria-hidden="true"[^>]*class="size-6 lg:hidden"[^>]*><path[^>]*><\/path><\/svg> <span class="max-lg:sr-only">Sync now</);
     expect(html).toContain('<div class="flex items-center gap-2 max-lg:contents">');
     expect(html).toContain('<div class="max-lg:order-3">');
+    expect(html).toMatch(/class="btn max-lg:hidden [^"]*" aria-label="Home"/);
     expect(html).toMatch(/max-lg:order-4 max-lg:basis-full[^"]*" role="status"/);
   });
 });
 
 describe('activity panel', () => {
+  it('has a button of its own for narrow screens, which start with it closed', async () => {
+    browser(['en-US']);
+    const html = await renderApp();
+    expect(html).toMatch(/class="btn max-lg:px-0 [^"]*lg:hidden" aria-label="Show activity panel"/);
+    expect(html).toMatch(/<aside id="activity" class="[^"]*max-lg:hidden"/);
+    expect(html).not.toContain('aria-modal');
+  });
+
+  it('slides over a narrow screen as a dialog with a backdrop and a close button', async () => {
+    browser(['en-US']);
+    const { SyncLog } = await import('./components/SyncLog');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(<SyncLog entries={[]} drawer docked={false} onClose={() => {}} />);
+    expect(html).toContain('data-backdrop');
+    expect(html).toMatch(/<aside id="activity" role="dialog" aria-modal="true" aria-label="Activity" class="[^"]*lg:hidden [^"]*max-lg:fixed/);
+    expect(html).toContain('aria-label="Hide activity panel"');
+  });
+
   it('is open until the user hides it', async () => {
     browser(['en-US']);
     const html = await renderApp();

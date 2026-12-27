@@ -1,11 +1,11 @@
 import { t } from '../lib/i18n';
 
-export function ActivityButton({ open, onClick }: { open: boolean; onClick(): void }) {
+export function ActivityButton({ open, onClick, className = '' }: { open: boolean; onClick(): void; className?: string }) {
   const label = open ? t.activity.hide : t.activity.show;
   return (
     <button
       type="button"
-      className={`btn max-lg:px-0 ${open ? 'border-accent text-accent' : ''}`}
+      className={`btn max-lg:px-0 ${open ? 'border-accent text-accent' : ''} ${className}`}
       aria-label={label}
       title={label}
       aria-pressed={open}
