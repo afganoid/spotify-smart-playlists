@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGenreLookup } from './genres';
+import { createGenreLookup, knownTops } from './genres';
 
 const info = (genres: string[], country = '') => ({ genres, country });
 
@@ -60,6 +60,12 @@ describe('createGenreLookup', () => {
     await slow;
   });
 
+  it('keeps only the two most voted genres of each artist', async () => {
+    const tags = [{ name: 'pop', count: 3 }, { name: 'rock', count: 9 }, { name: 'blues', count: 2 }, { name: 'metal', count: 5 }];
+    const { lookup } = fake((url) => (url.pathname === '/ws/2/url' ? link('a', 'm1') : { artists: [{ id: 'm1', name: 'X', tags }] }));
+    expect(await lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', info(['rock', 'metal'])]]));
+  });
+
   it('accepts the answer for a single resource and an unknown one', async () => {
     const one = fake((url) =>
       url.pathname === '/ws/2/url' ? link('a', 'm1') : { artists: [{ id: 'm1', name: 'X', tags: [{ name: 'rock', count: 2 }] }] });
@@ -104,5 +110,16 @@ describe('kept and progressive genres', () => {
     entries = Object.fromEntries(Object.entries(entries).map(([id, [, genres, country]]) => [id, [Date.now() - 31 * 86_400_000, genres, country]]));
     await createGenreLookup(respond, 0, store)(artists);
     expect(respond).toHaveBeenCalled();
+  });
+});
+
+describe('genres kept before the two-genre cap', () => {
+  it('trims them when read, without asking again', async () => {
+    const entries: Record<string, [number, string[], string]> = { a: [Date.now(), ['rock', 'metal', 'pop', 'blues'], 'US'] };
+    const store = { load: () => entries, save: () => {} };
+    const fetcher = vi.fn();
+    expect(await createGenreLookup(fetcher, 0, store)(new Map([['a', 'X']]))).toEqual(new Map([['a', info(['rock', 'metal'], 'US')]]));
+    expect(knownTops(store).genres.map(([genre]) => genre)).toEqual(['metal', 'rock']);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
