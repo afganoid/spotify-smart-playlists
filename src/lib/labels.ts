@@ -4,6 +4,7 @@ import type { Criteria, LimitUnit, Rule, RuleNode, SortKey } from './types';
 export const FIELD_LABELS: Record<Rule['field'], string> = {
   artist: 'Artista / Banda',
   genre: 'Género',
+  country: 'País del artista',
   year: 'Año / Época',
   title: 'Título',
   album: 'Álbum',

@@ -202,8 +202,14 @@ export function createSpotifyProvider(
     for (const track of tracks) {
       track.artistIds?.forEach((id, i) => id && artists.set(id, track.artists[i]));
     }
-    const fill = (t: Track, genres: Map<string, string[]>) =>
-      ({ ...t, genres: [...new Set(t.artistIds?.flatMap((id) => genres.get(id) ?? []))] });
+    const fill = (t: Track, found: Awaited<ReturnType<typeof lookupGenres>>) => {
+      const infos = t.artistIds?.flatMap((id) => found.get(id) ?? []) ?? [];
+      return {
+        ...t,
+        genres: [...new Set(infos.flatMap((info) => info.genres))],
+        artistCountries: [...new Set(infos.flatMap((info) => info.country || []))],
+      };
+    };
     // Tracks still being looked up are left out, so they don't read as having no genre.
     const genres = await (onProgress
       ? lookupGenres(artists, (known) =>
@@ -287,7 +293,7 @@ export function createSpotifyProvider(
     },
 
     async enrich(tracks, rules, sort) {
-      const { genre, ranges, playCount } = ruleNeeds(rules, sort);
+      const { genre, country, ranges, playCount } = ruleNeeds(rules, sort);
       let result = tracks;
       if (playCount && playCounts) {
         await recordRecentlyPlayed();
@@ -298,7 +304,7 @@ export function createSpotifyProvider(
         for (const range of ranges) top.push([range, await topTracks(range)]);
         result = result.map((t) => ({ ...t, topRanges: top.filter(([, uris]) => uris.has(t.uri)).map(([range]) => range) }));
       }
-      return genre ? withGenres(result) : result;
+      return genre || country ? withGenres(result) : result;
     },
 
     async getUser() {

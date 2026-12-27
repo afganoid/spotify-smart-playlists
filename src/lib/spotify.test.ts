@@ -313,11 +313,12 @@ describe('data for genre and top tracks rules', () => {
   });
 
   it('adds the genres of every artist', async () => {
-    const lookup = vi.fn(async () => new Map([['soda', ['rock argentino']]]));
+    const lookup = vi.fn(async () => new Map([['soda', { genres: ['rock argentino'], country: 'AR' }]]));
     const provider = createSpotifyProvider(async () => 'token', fetch, () => {}, lookup);
     const enriched = await provider.enrich!(tracks, [rule('genre', 'rock argentino')]);
     expect(lookup).toHaveBeenCalledWith(new Map([['soda', 'Soda Stereo']]));
     expect(enriched.map((t) => t.genres)).toEqual([['rock argentino'], []]);
+    expect(enriched.map((t) => t.artistCountries)).toEqual([['AR'], []]);
   });
 
   it('asks to reconnect when the session lacks the top tracks permission', async () => {

@@ -236,8 +236,8 @@ describe('genre and top tracks', () => {
       { id: 'g', match: 'any', rules: [rule('topTracks', 'is', 'long_term'), rule('genre', 'contains', 'rock')] },
       rule('topTracks', 'isNot', 'long_term'),
     ];
-    expect(ruleNeeds(rules)).toEqual({ genre: true, ranges: ['long_term'], playCount: false });
-    expect(ruleNeeds([rule('artist', 'is', 'A')])).toEqual({ genre: false, ranges: [], playCount: false });
+    expect(ruleNeeds(rules)).toEqual({ genre: true, country: false, ranges: ['long_term'], playCount: false });
+    expect(ruleNeeds([rule('artist', 'is', 'A')])).toEqual({ genre: false, country: false, ranges: [], playCount: false });
     expect(describeCriteria({ match: 'all', rules, sort: 'source', limit: null }))
       .toBe('(Tus más escuchados está en De siempre o Género contiene rock) y Tus más escuchados no está en De siempre');
   });

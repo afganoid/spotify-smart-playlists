@@ -63,14 +63,15 @@ describe('requests on load', () => {
 
 describe('genres as they arrive', () => {
   it('shows the tracks whose artists are all answered and leaves the rest pending', async () => {
-    const lookup = async (_: Map<string, string>, onProgress?: (known: Map<string, string[]>) => void) => {
-      onProgress?.(new Map([['a', ['rock']]]));
-      return new Map([['a', ['rock']], ['b', ['pop']]]);
+    const lookup = async (_: Map<string, string>, onProgress?: (known: Map<string, { genres: string[]; country: string }>) => void) => {
+      const [rock, pop] = ['rock', 'pop'].map((genre) => ({ genres: [genre], country: '' }));
+      onProgress?.(new Map([['a', rock]]));
+      return new Map([['a', rock], ['b', pop]]);
     };
     const spotify = createSpotifyProvider(async () => 'token', vi.fn(), undefined, lookup);
     const tracks = ['a', 'b'].map((id) => ({ id, uri: id, title: id, artists: [id], artistIds: [id], album: '', year: null, durationMs: 1, popularity: null }));
     const partial = vi.fn();
     expect((await spotify.withGenres!(tracks, partial)).map((t) => t.genres)).toEqual([['rock'], ['pop']]);
-    expect(partial.mock.calls[0][0]).toEqual([{ ...tracks[0], genres: ['rock'] }]);
+    expect(partial.mock.calls[0][0]).toEqual([{ ...tracks[0], genres: ['rock'], artistCountries: [] }]);
   });
 });

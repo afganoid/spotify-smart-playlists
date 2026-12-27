@@ -139,3 +139,16 @@ describe('RuleBuilder on an existing playlist', () => {
     expect(page).not.toContain('Destino');
   });
 });
+
+describe('RuleBuilder with a country rule', () => {
+  it('offers the field, suggests how to write it and says where it comes from', () => {
+    const initial = { ...createDemoData().smartPlaylists[0], rules: [{ id: 'r', field: 'country' as const, op: 'is' as const, value: '' }] };
+    const page = renderToStaticMarkup(
+      <RuleBuilder initial={initial} sources={[]} provider={createDemoProvider(createDemoLibrary, () => {})} revision={0}
+        withPopularity={false} onSave={() => {}} onCancel={() => {}} />,
+    );
+    expect(page).toContain('<option value="country" selected="">País del artista</option>');
+    expect(page).toContain('placeholder="Argentina, Estados Unidos, AR…"');
+    expect(page).toContain('El país sale de MusicBrainz');
+  });
+});

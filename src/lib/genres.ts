@@ -1,21 +1,29 @@
 import { SpotifyError } from './errors';
 import { normalize } from './rules';
 
-// Spotify no longer sends artist genres, so they come from MusicBrainz.
+// Spotify no longer sends artist genres, and never sent their country, so both come from MusicBrainz.
 const API = 'https://musicbrainz.org/ws/2';
 const USER_AGENT = 'spotify-smart-playlists/1.0 (https://github.com/doliaku/spotify-smart-playlists)';
 const ATTEMPTS = 15;
 
+export interface ArtistInfo {
+  genres: string[];
+  /** ISO 3166-1 alpha-2 code; empty when MusicBrainz doesn't say. */
+  country: string;
+}
+
 export type GenreLookup = (
   artists: Map<string, string>,
   /** Called with the answers so far, each time there are more. */
-  onProgress?: (known: Map<string, string[]>) => void,
-) => Promise<Map<string, string[]>>;
+  onProgress?: (known: Map<string, ArtistInfo>) => void,
+) => Promise<Map<string, ArtistInfo>>;
 
-/** Keeps answers between visits: artist id to when it was looked up and its genres. */
+type Entry = [at: number, genres: string[], country: string];
+
+/** Keeps answers between visits: artist id to when it was looked up, its genres and its country. */
 export interface GenreStore {
-  load(): Record<string, [number, string[]]>;
-  save(entries: Record<string, [number, string[]]>): void;
+  load(): Record<string, Entry>;
+  save(entries: Record<string, Entry>): void;
 }
 
 const TTL_MS = 30 * 24 * 60 * 60_000;
@@ -43,6 +51,8 @@ interface MbArtist {
   id: string;
   name: string;
   tags?: { name: string; count: number }[];
+  country?: string;
+  area?: { 'iso-3166-1-codes'?: string[] };
 }
 
 const spotifyUrl = (id: string) => `https://open.spotify.com/artist/${id}`;
@@ -58,16 +68,20 @@ function genresOf(artist: MbArtist | undefined): string[] {
   return tags.filter((tag) => tag.count >= minimum).sort((a, b) => b.count - a.count).map((tag) => tag.name);
 }
 
-/** Looks up genres by Spotify artist id (mapped to their name), remembering every answer. */
+const infoOf = (artist: MbArtist | undefined): ArtistInfo =>
+  ({ genres: genresOf(artist), country: artist?.country ?? artist?.area?.['iso-3166-1-codes']?.[0] ?? '' });
+
+/** Looks up genres and countries by Spotify artist id (mapped to their name), remembering every answer. */
 export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: GenreStore): GenreLookup {
-  const fresh = Object.entries(store?.load() ?? {}).filter(([, [at]]) => Date.now() - at < TTL_MS);
+  // Entries saved before countries were kept are looked up again.
+  const fresh = Object.entries(store?.load() ?? {}).filter(([, entry]) => entry.length === 3 && Date.now() - entry[0] < TTL_MS);
   const saved = Object.fromEntries(fresh);
-  const known = new Map<string, string[]>(fresh.map(([id, [, genres]]) => [id, genres]));
+  const known = new Map<string, ArtistInfo>(fresh.map(([id, [, genres, country]]) => [id, { genres, country }]));
   const listeners = new Set<() => void>();
-  const remember = (answers: [string, string[]][]) => {
-    for (const [id, genres] of answers) {
-      known.set(id, genres);
-      saved[id] = [Date.now(), genres];
+  const remember = (answers: [string, ArtistInfo][]) => {
+    for (const [id, info] of answers) {
+      known.set(id, info);
+      saved[id] = [Date.now(), info.genres, info.country];
     }
     store?.save(saved);
     listeners.forEach((listener) => listener());
@@ -110,7 +124,7 @@ export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: G
         const found = new Map((await search(`arid:(${mbids.join(' OR ')})`)).artists?.map((a) => [a.id, a]));
         remember(batch.flatMap(([id]) => {
           const mbid = linked.get(spotifyUrl(id));
-          return mbid ? [[id, genresOf(found.get(mbid))]] : [];
+          return mbid ? [[id, infoOf(found.get(mbid))]] : [];
         }));
       }
       // Artists without a Spotify link are matched by name, only when no other artist shares it.
@@ -118,7 +132,7 @@ export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: G
         const { artists = [] } = await search(unlinked.map(([, name]) => quote(name)).join(' OR '));
         remember(unlinked.map(([id, name]) => {
           const same = artists.filter((a) => normalize(a.name) === normalize(name));
-          return [id, genresOf(same.length === 1 ? same[0] : undefined)];
+          return [id, infoOf(same.length === 1 ? same[0] : undefined)];
         }));
       }
     }
@@ -126,7 +140,7 @@ export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: G
 
   return (artists, onProgress) => {
     const report = () => onProgress?.(new Map([...artists.keys()].flatMap((id) => (known.has(id) ? [[id, known.get(id)!]] : []))));
-    const answer = () => new Map([...artists.keys()].map((id) => [id, known.get(id) ?? []]));
+    const answer = () => new Map([...artists.keys()].map((id) => [id, known.get(id) ?? { genres: [], country: '' }]));
     // Nothing to ask: don't wait behind a slow lookup.
     if ([...artists.keys()].every((id) => known.has(id))) return Promise.resolve(answer());
     if (onProgress) {
