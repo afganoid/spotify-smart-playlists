@@ -1,21 +1,16 @@
 import { DATE_UNITS, FIELD_LABELS, opsFor } from '../lib/labels';
 import { isRelativeDateOp, isRuleComplete, isTextField, TOP_RANGES } from '../lib/rules';
 import type { Rule, RuleGroup, RuleNode } from '../lib/types';
+import { t } from '../lib/i18n';
 
 export const newRule = (): Rule => ({ id: crypto.randomUUID(), field: 'artist', op: 'contains', value: '' });
 
 const newGroup = (match: RuleGroup['match']): RuleGroup => ({ id: crypto.randomUUID(), match, rules: [newRule()] });
 
 const placeholder = (field: Rule['field']) =>
-  field === 'genre' ? 'rock' : field === 'country' ? 'Argentina, Estados Unidos, AR…' : field === 'year' ? '1985' : field === 'duration' ? '3:30' : field === 'popularity' ? '0-100' : field === 'playCount' ? '5' : 'Soda Stereo';
+  field === 'genre' ? 'rock' : field === 'country' ? t.rules.countryPlaceholder : field === 'year' ? '1985' : field === 'duration' ? '3:30' : field === 'popularity' ? '0-100' : field === 'playCount' ? '5' : 'Soda Stereo';
 
-const FORMAT_HINTS: Partial<Record<Rule['field'], string>> = {
-  year: 'Escribe el año con 4 dígitos.',
-  duration: 'Usa minutos o m:ss.',
-  popularity: 'Escribe un número.',
-  playCount: 'Escribe un número entero mayor o igual a 0.',
-  added: 'Escribe un número entero mayor que 0.',
-};
+const FORMAT_HINTS: Partial<Record<Rule['field'], string>> = t.rules.hints;
 
 function fieldDefaults(field: Rule['field']): Partial<Rule> {
   if (field === 'topTracks') return { field, op: 'is', value: 'short_term', value2: '' };
@@ -37,7 +32,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
 
   return (
     <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:rounded-lg max-sm:border max-sm:border-line max-sm:p-2">
-      <select className="field" aria-label="Campo" value={rule.field} onChange={(e) => change(fieldDefaults(e.target.value as Rule['field']))}>
+      <select className="field" aria-label={t.rules.field} value={rule.field} onChange={(e) => change(fieldDefaults(e.target.value as Rule['field']))}>
         {Object.entries(FIELD_LABELS)
           .filter(([field]) => withPopularity || field !== 'popularity')
           .map(([field, label]) => (
@@ -48,7 +43,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
       </select>
       <select
         className="field"
-        aria-label="Condición"
+        aria-label={t.rules.condition}
         value={rule.op}
         onChange={(e) => {
           const op = e.target.value as Rule['op'];
@@ -65,7 +60,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
       </select>
       <div className="max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 sm:contents">
         {rule.field === 'topTracks' ? (
-          <select className="field w-44 flex-1" aria-label="Valor" value={rule.value} onChange={(e) => change({ value: e.target.value })}>
+          <select className="field w-44 flex-1" aria-label={t.rules.value} value={rule.value} onChange={(e) => change({ value: e.target.value })}>
             {Object.entries(TOP_RANGES).map(([range, label]) => (
               <option key={range} value={range}>
                 {label}
@@ -75,7 +70,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
         ) : (
           <input
             className="field w-44 flex-1"
-            aria-label="Valor"
+            aria-label={t.rules.value}
             type={type}
             inputMode={relative || rule.field === 'playCount' ? 'numeric' : undefined}
             list={rule.field === 'artist' ? 'artists' : rule.field === 'genre' ? 'genres' : rule.field === 'country' ? 'countries' : undefined}
@@ -85,7 +80,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
           />
         )}
         {relative && (
-          <select className="field" aria-label="Unidad" value={rule.value2 || 'days'} onChange={(e) => change({ value2: e.target.value })}>
+          <select className="field" aria-label={t.rules.unit} value={rule.value2 || 'days'} onChange={(e) => change({ value2: e.target.value })}>
             {Object.entries(DATE_UNITS).map(([unit, label]) => (
               <option key={unit} value={unit}>
                 {label}
@@ -95,10 +90,10 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
         )}
         {rule.op === 'between' && (
           <>
-            <span className="text-sm">y</span>
+            <span className="text-sm">{t.rules.and}</span>
             <input
               className="field w-36 max-sm:flex-1"
-              aria-label="Valor final"
+              aria-label={t.rules.endValue}
               type={type}
               inputMode={rule.field === 'playCount' ? 'numeric' : undefined}
               value={rule.value2 ?? ''}
@@ -107,7 +102,7 @@ function RuleRow({ rule, withPopularity, removable, onChange, onRemove }: {
             />
           </>
         )}
-        <button type="button" className="btn max-sm:shrink-0" aria-label="Quitar regla" disabled={!removable} onClick={onRemove}>
+        <button type="button" className="btn max-sm:shrink-0" aria-label={t.rules.removeRule} disabled={!removable} onClick={onRemove}>
           −
         </button>
       </div>
@@ -132,26 +127,26 @@ export function RuleList({ match, rules, withPopularity, nested, onChange }: Pro
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        Si cumple
+        {t.rules.matching}
         <span>
           <select
             className="field"
-            aria-label={nested ? 'Combinar reglas del grupo' : 'Combinar reglas'}
+            aria-label={nested ? t.rules.combineGroup : t.rules.combine}
             value={match}
             onChange={(e) => onChange({ match: e.target.value as RuleGroup['match'] })}
           >
-            <option value="all">todas las reglas</option>
-            <option value="any">al menos una regla</option>
+            <option value="all">{t.rules.all}</option>
+            <option value="any">{t.rules.any}</option>
           </select>:
         </span>
       </div>
 
       {rules.map((rule) =>
         'rules' in rule ? (
-          <div key={rule.id} role="group" aria-label="Grupo de reglas" className="space-y-2 rounded-lg border border-line p-3 max-sm:p-2">
+          <div key={rule.id} role="group" aria-label={t.rules.group} className="space-y-2 rounded-lg border border-line p-3 max-sm:p-2">
             <RuleList match={rule.match} rules={rule.rules} withPopularity={withPopularity} nested onChange={(patch) => replace({ ...rule, ...patch })} />
             <button type="button" className="btn" disabled={!nested && rules.length === 1} onClick={() => remove(rule.id)}>
-              Quitar grupo
+              {t.rules.removeGroup}
             </button>
           </div>
         ) : (
@@ -167,10 +162,10 @@ export function RuleList({ match, rules, withPopularity, nested, onChange }: Pro
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn" onClick={() => onChange({ rules: [...rules, newRule()] })}>
-          + Agregar regla
+          {t.rules.addRule}
         </button>
         <button type="button" className="btn" onClick={() => onChange({ rules: [...rules, newGroup(match === 'all' ? 'any' : 'all')] })}>
-          + Agregar grupo
+          {t.rules.addGroup}
         </button>
       </div>
     </div>

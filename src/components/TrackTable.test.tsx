@@ -57,13 +57,13 @@ describe('TrackTable play counts', () => {
 
 describe('TrackTable sorting', () => {
   it('cycles ascending, descending and original, and «#» goes straight back', () => {
-    const asc = nextSort(null, 'Año');
-    expect(asc).toEqual({ column: 'Año', direction: 'asc' });
-    const desc = nextSort(asc, 'Año');
-    expect(desc).toEqual({ column: 'Año', direction: 'desc' });
-    expect(nextSort(desc, 'Año')).toBeNull();
-    expect(nextSort(desc, 'Título')).toEqual({ column: 'Título', direction: 'asc' });
-    expect(nextSort(desc, '#')).toBeNull();
+    const asc = nextSort(null, 'year');
+    expect(asc).toEqual({ column: 'year', direction: 'asc' });
+    const desc = nextSort(asc, 'year');
+    expect(desc).toEqual({ column: 'year', direction: 'desc' });
+    expect(nextSort(desc, 'year')).toBeNull();
+    expect(nextSort(desc, 'title')).toEqual({ column: 'title', direction: 'asc' });
+    expect(nextSort(desc, 'number')).toBeNull();
   });
 
   it('compares text as Spanish does, ignoring case and accents', () => {

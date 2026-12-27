@@ -1,6 +1,7 @@
 import { isList } from '../../server/playlist-definition.js';
 import { load, save } from './storage';
 import type { SmartPlaylist } from './types';
+import { t } from './i18n';
 
 export const DEFAULT_REPO = 'doliaku/spotify-smart-playlists';
 export const DEFAULT_BRANCH = 'main';
@@ -26,7 +27,7 @@ const baseKey = (account: string) => `github.base.${account}`;
 
 export function saveGithubConfig(config: GithubConfig) {
   const repo = config.repo.trim() || DEFAULT_REPO;
-  if (!config.token.trim()) throw new Error('Pegá el token de GitHub.');
+  if (!config.token.trim()) throw new Error(t.github.pasteFirst);
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('El repositorio va como usuario/nombre.');
   const old = getGithubConfig();
   const branch = config.branch.trim() || DEFAULT_BRANCH;
@@ -115,18 +116,18 @@ async function request(config: GithubConfig, query: string, init?: { method: str
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${config.token}` },
     });
   } catch {
-    throw new GithubError('No se pudo conectar con GitHub.');
+    throw new GithubError(t.github.unreachable);
   }
   if (response.ok) return response.json();
   const { status: code } = response;
-  if (code === 401) throw new GithubError('GitHub rechazó el token: está vencido o mal copiado.', code);
+  if (code === 401) throw new GithubError(t.github.rejected, code);
   if (code === 403 || code === 404) {
     throw new GithubError(
-      `GitHub no dio acceso a ${FILE} en ${config.repo} (${config.branch}). El token necesita «Contents: Read and write» en ese repositorio.`,
+      t.github.noAccess(FILE, config.repo, config.branch),
       code,
     );
   }
-  throw new GithubError(`GitHub respondió ${code}.`, code);
+  throw new GithubError(t.github.status(code), code);
 }
 
 async function readFile(config: GithubConfig): Promise<{ sha: string; lists: SmartPlaylist[] }> {
@@ -138,7 +139,7 @@ async function readFile(config: GithubConfig): Promise<{ sha: string; lists: Sma
     // Rejected below.
   }
   if (!Array.isArray(lists) || !lists.every(isList)) {
-    throw new GithubError(`${FILE} en GitHub no tiene un formato válido; no se modificó.`);
+    throw new GithubError(t.github.badFile(FILE));
   }
   return { sha: file.sha, lists };
 }
@@ -159,7 +160,7 @@ async function reconcile(config: GithubConfig, initialBase: () => SmartPlaylist[
     const next = merged.flatMap((list) => (list.targetId ? [definition(list)] : published.get(list.id) ?? []));
     const sorted = (lists: SmartPlaylist[]) => canonical([...lists].sort((a, b) => a.id.localeCompare(b.id)));
     if (sorted(next) === sorted(file.lists)) return false;
-    setStatus('working', 'Guardando reglas en GitHub…');
+    setStatus('working', t.github.saving);
     try {
       await request(config, '', {
         method: 'PUT',
@@ -187,10 +188,10 @@ export function syncWithGithub(config: GithubConfig, initialBase: () => SmartPla
   const run = queue.then(async () => {
     try {
       const saved = await reconcile(config, initialBase, apply);
-      setStatus('ok', saved ? 'Reglas guardadas en GitHub.' : 'Reglas al día con GitHub.');
+      setStatus('ok', saved ? t.github.saved : t.github.upToDate);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      setStatus('error', `${reason} Los cambios quedan en este navegador y se vuelve a intentar.`);
+      setStatus('error', t.github.willRetry(reason));
     }
   });
   queue = run;

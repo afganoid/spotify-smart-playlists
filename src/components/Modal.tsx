@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { t } from '../lib/i18n';
 
 export function Modal({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   useEffect(() => {
@@ -18,7 +19,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose(): 
       >
         <div className="mb-4 flex items-center justify-between max-lg:gap-3">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button className="btn shrink-0" onClick={onClose} aria-label="Cerrar">
+          <button className="btn shrink-0" onClick={onClose} aria-label={t.close}>
             ✕
           </button>
         </div>

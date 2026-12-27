@@ -1,5 +1,6 @@
 import { evaluate } from './rules';
 import { LIKED_ID, sourceIds, type ModeData, type MusicProvider, type SmartPlaylist, type TopRange, type Track } from './types';
+import { t } from './i18n';
 
 export interface DemoLibrary {
   catalog: Track[];
@@ -107,7 +108,7 @@ function withDates(playlists: DemoLibrary['playlists'], now: Date): DemoLibrary[
 
 export function demoTracks(library: DemoLibrary, playlistId: string): Track[] {
   const playlist = library.playlists.find((p) => p.id === playlistId);
-  if (!playlist) throw new Error('No se encontró la playlist.');
+  if (!playlist) throw new Error(t.errors.noPlaylist);
   const byId = new Map(library.catalog.map((t) => [t.id, t]));
   // Derived on read, so libraries already saved in the browser get them too.
   return playlist.trackIds.map((id) => {
@@ -130,7 +131,7 @@ export const createDemoLibrary = (now = new Date()): DemoLibrary => ({
   playlists: withDates([
     {
       id: LIKED_ID,
-      name: 'Canciones que te gustan',
+      name: t.likedSongs,
       trackIds: ids(
         'De música ligera', 'Persiana americana', 'En la ciudad de la furia', 'Zoom', 'Demoliendo hoteles',
         'Nos siguen pegando abajo', 'Seminare', 'Creep', 'Karma Police', 'Weird Fishes / Arpeggi', 'Time',
@@ -139,7 +140,7 @@ export const createDemoLibrary = (now = new Date()): DemoLibrary => ({
     },
     {
       id: 'demo-rock-nacional',
-      name: 'Rock en español',
+      name: t.demo.rock,
       trackIds: ids(
         'De música ligera', 'Cuando pase el temblor', 'Trátame suavemente', 'No me dejan salir',
         'Yendo de la cama al living', 'Muchacha (Ojos de papel)', 'Seminare', 'Crimen', 'Chipi chipi',
@@ -147,7 +148,7 @@ export const createDemoLibrary = (now = new Date()): DemoLibrary => ({
     },
     {
       id: 'demo-indie',
-      name: 'Alternativo y britpop',
+      name: t.demo.alternative,
       trackIds: ids(
         'Creep', 'Fake Plastic Trees', 'Karma Police', 'No Surprises', 'Idioteque', 'Burn the Witch', '505',
         'Fluorescent Adolescent', 'R U Mine?',
@@ -155,7 +156,7 @@ export const createDemoLibrary = (now = new Date()): DemoLibrary => ({
     },
     {
       id: 'demo-ruta',
-      name: 'Mix para la ruta',
+      name: t.demo.roadTrip,
       trackIds: ids('Money', 'Around the World', 'Digital Love', 'Do I Wanna Know?', 'Persiana americana'),
     },
   ], now),
@@ -166,7 +167,7 @@ export const createDemoData = (): ModeData => ({
   smartPlaylists: [
     {
       id: 'sample-soda-80',
-      name: 'Soda Stereo de los 80',
+      name: t.demo.soda,
       sourceId: LIKED_ID,
       match: 'all',
       rules: [
@@ -178,7 +179,7 @@ export const createDemoData = (): ModeData => ({
     },
     {
       id: 'sample-radiohead',
-      name: 'Radiohead noventoso',
+      name: t.demo.radiohead,
       sourceId: 'demo-indie',
       match: 'all',
       rules: [
@@ -218,7 +219,7 @@ export function createDemoProvider(
 ): MusicProvider & { removeTrackFromSource(sourceId: string, trackId: string): void } {
   const find = (library: DemoLibrary, id: string) => {
     const playlist = library.playlists.find((p) => p.id === id);
-    if (!playlist) throw new Error('No se encontró la playlist.');
+    if (!playlist) throw new Error(t.errors.noPlaylist);
     return playlist;
   };
   const update = (id: string, change: (playlist: DemoLibrary['playlists'][number]) => void) => {
@@ -229,14 +230,14 @@ export function createDemoProvider(
 
   return {
     async listPlaylists() {
-      return read().playlists.map((p) => ({ id: p.id, name: p.name, total: p.trackIds.length }));
+      return read().playlists.map((p) => ({ id: p.id, name: p.id === LIKED_ID ? t.likedSongs : p.name, total: p.trackIds.length }));
     },
     async getTracks(id) {
       return demoTracks(read(), id);
     },
     removeTrackFromSource(sourceId, trackId) {
       update(sourceId, (source) => {
-        if (source.managed) throw new Error('No se pueden quitar temas de una playlist inteligente.');
+        if (source.managed) throw new Error(t.errors.managedTracks);
         source.trackIds = source.trackIds.filter((id) => id !== trackId);
       });
     },
@@ -251,7 +252,7 @@ export function createDemoProvider(
       update(id, (p) => (p.name = name));
     },
     async deletePlaylist(id) {
-      if (id === LIKED_ID) throw new Error('«Canciones que te gustan» no se puede borrar.');
+      if (id === LIKED_ID) throw new Error(t.errors.likedUndeletable);
       const library = read();
       write({ ...library, playlists: library.playlists.filter((p) => p.id !== id) });
     },

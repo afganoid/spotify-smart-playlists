@@ -1,6 +1,7 @@
 import { SpotifyError } from './errors';
 import { evaluate, isRuleComplete, songKey, uniqueTracks } from './rules';
 import { sourceIds, type LogEntry, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type Track, type WritePlan } from './types';
+import { t } from './i18n';
 
 /** Decides the cheapest write that turns `current` into `desired` (both lists of track URIs). */
 export function planSync(current: string[], desired: string[]): WritePlan {
@@ -63,10 +64,10 @@ export interface SyncHooks {
 
 const describe = (plan: WritePlan, others: number) => {
   const parts = [];
-  if (plan.added.length) parts.push(`+${plan.added.length} agregados`);
+  if (plan.added.length) parts.push(t.log.added(plan.added.length));
   const removed = plan.removed.length + others;
-  if (removed) parts.push(`−${removed} quitados`);
-  return parts.join(', ') || 'orden actualizado';
+  if (removed) parts.push(t.log.removed(removed));
+  return parts.join(', ') || t.log.reordered;
 };
 
 async function syncOne(
@@ -80,17 +81,17 @@ async function syncOne(
   const partial = Boolean(provider.playlistLimit?.());
   const fresh = force || partial;
   if (!partial && !sourceIds(list).every((id) => playlists.has(id))) {
-    throw new Error('Una lista origen ya no está disponible. Edita la regla y elige otra.');
+    throw new Error(t.errors.sourceGone);
   }
   if (list.targetId && sourceIds(list).includes(list.targetId)) {
-    throw new Error('Una playlist no puede ser su propia lista origen. Edita la regla y elige otra.');
+    throw new Error(t.errors.selfSource);
   }
   if (list.rules.length === 0 || !list.rules.every(isRuleComplete)) {
-    throw new Error('Hay reglas incompletas.');
+    throw new Error(t.errors.incompleteRules);
   }
   const target = list.targetId ? playlists.get(list.targetId) : undefined;
   if (!partial && list.targetId && !target) {
-    throw new Error('La playlist destino no está en tu biblioteca. Si la borraste, usa “Volver a crear”.');
+    throw new Error(t.errors.targetGone);
   }
 
   const source = await readSources(provider, sourceIds(list), fresh);
@@ -132,7 +133,7 @@ async function syncOne(
   if (written) playlists.set(targetId, { ...written, total: desired.length });
   hooks.patch(list.id, { lastSync: new Date().toISOString(), trackCount: desired.length, error: undefined });
   if (created) {
-    hooks.log({ listId: list.id, playlistName: list.name, kind: 'created', message: `Playlist creada con ${desired.length} temas` });
+    hooks.log({ listId: list.id, playlistName: list.name, kind: 'created', message: t.log.created(desired.length) });
   } else if (plan.strategy !== 'none') {
     hooks.log({ listId: list.id, playlistName: list.name, kind: 'updated', message: describe(plan, others) });
   }

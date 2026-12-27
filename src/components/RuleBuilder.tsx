@@ -10,6 +10,7 @@ import { MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type Playli
 import { CoverPicker, type CoverChoice } from './CoverPicker';
 import { newRule, RuleList } from './RuleList';
 import { TrackTable } from './TrackTable';
+import { t } from '../lib/i18n';
 
 interface Props {
   initial?: SmartPlaylist;
@@ -149,16 +150,16 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
         if (valid && !coverBusy) onSave({ ...list, name: list.name.trim() }, cover);
       }}
     >
-      <h2 className="text-2xl font-bold">{initial ? 'Editar' : 'Nueva'} playlist inteligente</h2>
+      <h2 className="text-2xl font-bold">{initial ? t.builder.editTitle : t.builder.newTitle}</h2>
       <div className="space-y-4 rounded-xl border border-line bg-panel p-4 max-sm:space-y-3 max-sm:p-3">
         <div className="flex flex-wrap gap-4 max-sm:flex-col">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-neutral-400">
-            Nombre
-            <input className="field" value={list.name} onChange={(e) => change({ name: e.target.value })} placeholder="Charly en los 80" autoFocus={focusName} />
+            {t.builder.name}
+            <input className="field" value={list.name} onChange={(e) => change({ name: e.target.value })} placeholder={t.builder.namePlaceholder} autoFocus={focusName} />
           </label>
           <div className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-neutral-400">
             {ids.map((id, index) => {
-              const label = index ? `Lista origen ${index + 1}` : 'Lista origen';
+              const label = index ? t.builder.sourceN(index + 1) : t.builder.source;
               return (
                 <div key={index} className="flex items-end gap-2">
                   <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -166,7 +167,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
                     <select className="field w-full" value={id} onChange={(e) => changeSources(ids.map((old, i) => (i === index ? e.target.value : old)))}>
                       {!allowed.some((s) => s.id === id) && (
                         <option value={id} disabled>
-                          Elige una lista
+                          {t.builder.chooseList}
                         </option>
                       )}
                       {allowed.map((s) => (
@@ -177,7 +178,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
                     </select>
                   </label>
                   {index > 0 && (
-                    <button type="button" className="btn" aria-label={`Quitar ${label.toLowerCase()}`} onClick={() => changeSources(ids.filter((_, i) => i !== index))}>
+                    <button type="button" className="btn" aria-label={t.builder.removeSource(label)} onClick={() => changeSources(ids.filter((_, i) => i !== index))}>
                       −
                     </button>
                   )}
@@ -186,7 +187,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
             })}
             {ids.length < MAX_SOURCES && unchosen.length > 0 && (
               <button type="button" className="btn self-start" onClick={() => changeSources([...ids, unchosen[0].id])}>
-                + Agregar lista origen
+                {t.builder.addSource}
               </button>
             )}
           </div>
@@ -194,9 +195,9 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
 
         {!initial && targets.length > 0 && (
           <label className="flex flex-col gap-1 text-xs text-neutral-400">
-            Destino
+            {t.builder.target}
             <select className="field" value={list.targetId ?? ''} onChange={(e) => chooseTarget(e.target.value)}>
-              <option value="">Crear una playlist nueva</option>
+              <option value="">{t.builder.newPlaylist}</option>
               {targets.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name} ({t.total})
@@ -209,13 +210,11 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           <div className="space-y-1">
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={list.keepExistingTracks} onChange={(e) => change({ keepExistingTracks: e.target.checked })} />
-              Mantener los temas que ya tiene (solo agregar nuevos)
+              {t.builder.keepTracks}
             </label>
             <p className={`text-xs ${list.keepExistingTracks ? 'text-neutral-500' : 'text-amber-300'}`}>
-              {list.keepExistingTracks
-                ? 'No se quita ni se reordena nada. Los temas que cumplan las reglas se agregan al final; si quitás uno a mano y sigue cumpliendo, vuelve.'
-                : 'Se quitarán de la playlist los temas que no cumplan las reglas.'}{' '}
-              El nombre de arriba es el que tendrá la playlist.
+              {list.keepExistingTracks ? t.builder.keepNote : t.builder.mirrorNote}{' '}
+              {t.builder.nameNote}
             </p>
           </div>
         )}
@@ -238,8 +237,8 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
         </datalist>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
-          Ordenar por
-          <select className="field max-sm:w-full" aria-label="Orden" value={list.sort} onChange={(e) => change({ sort: e.target.value as SortKey })}>
+          {t.builder.sortBy}
+          <select className="field max-sm:w-full" aria-label={t.builder.order} value={list.sort} onChange={(e) => change({ sort: e.target.value as SortKey })}>
             {Object.entries(SORT_LABELS)
               .filter(([key]) => withPopularity || key !== 'popularity')
               .map(([key, label]) => (
@@ -248,19 +247,19 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
                 </option>
               ))}
           </select>
-          <span className="sm:ml-3">Limitar a</span>
+          <span className="sm:ml-3">{t.builder.limitTo}</span>
           <input
             className="field w-24"
             type="number"
             min={(list.limitUnit ?? 'tracks') === 'tracks' ? 1 : 0}
             step={(list.limitUnit ?? 'tracks') === 'tracks' ? 1 : 'any'}
-            aria-label="Límite"
+            aria-label={t.builder.limit}
             aria-invalid={badLimit}
-            placeholder="sin límite"
+            placeholder={t.builder.noLimit}
             value={limitText}
             onChange={(e) => changeLimit(e.target.value, list.limitUnit)}
           />
-          <select className="field" aria-label="Unidad del límite" value={list.limitUnit ?? 'tracks'} onChange={(e) => changeLimit(limitText, e.target.value as LimitUnit)}>
+          <select className="field" aria-label={t.builder.limitUnit} value={list.limitUnit ?? 'tracks'} onChange={(e) => changeLimit(limitText, e.target.value as LimitUnit)}>
             {Object.entries(LIMIT_UNITS).map(([unit, label]) => (
               <option key={unit} value={unit}>
                 {label}
@@ -269,20 +268,20 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           </select>
         </div>
         <p className="text-xs text-neutral-500">
-          El año es el de publicación del álbum en Spotify: una remasterización o compilado puede figurar con un año posterior.
+          {t.builder.yearNote}
         </p>
         {needed.genre && (
           <p className="text-xs text-neutral-500">
-            Los géneros son los del artista, casi siempre en inglés, y en Spotify se consultan en MusicBrainz: algunos artistas pueden no tener ninguno.
+            {t.builder.genreNote}
           </p>
         )}
         {needed.country && (
           <p className="text-xs text-neutral-500">
-            El país sale de MusicBrainz y es el del artista, no el del álbum. Si no figura, “no es” y “no contiene” dejan pasar el tema.
+            {t.builder.countryNote}
           </p>
         )}
         {needed.ranges.length > 0 && (
-          <p className="text-xs text-neutral-500">“Tus más escuchados” son tus primeros 50 temas de cada período según Spotify.</p>
+          <p className="text-xs text-neutral-500">{t.builder.topNote}</p>
         )}
       </div>
 
@@ -300,26 +299,26 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
 
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn-primary" disabled={!valid || coverBusy}>
-          {initial ? 'Guardar cambios' : 'Crear playlist'}
+          {initial ? t.builder.saveChanges : t.builder.create}
         </button>
         <button type="button" className="btn" onClick={onCancel}>
-          Cancelar
+          {t.cancel}
         </button>
         {!valid && (
           <span className="text-sm text-neutral-400">
             {!hasSource
-              ? 'Elige una lista origen para guardarla.'
+              ? t.builder.needSource
               : badLimit
-                ? `El límite debe ser ${(list.limitUnit ?? 'tracks') === 'tracks' ? 'un número entero de 1 o más' : 'mayor que 0'}, o quedar vacío para no limitar.`
+                ? t.builder.badLimit((list.limitUnit ?? 'tracks') === 'tracks')
               : !hasRuleValue && !list.name.trim()
-                ? 'Para guardar la playlist, escribe un nombre y completa todas las reglas.'
+                ? t.builder.needAll
                 : complete
-                  ? 'Ponle un nombre para guardarla.'
-                  : 'Completa todas las reglas para guardarla.'}
+                  ? t.builder.needName
+                  : t.builder.needRules}
           </span>
         )}
         <span className="text-sm text-neutral-400" role="status">
-          {previewError ?? (source ? hasRuleValue && `Vista previa: ${preview.length} de ${source.tracks.length} temas` : (raw ? 'Consultando datos para las reglas…' : ids.length > 1 ? 'Cargando listas origen…' : 'Cargando lista origen…'))}
+          {previewError ?? (source ? hasRuleValue && t.builder.preview(preview.length, source.tracks.length) : (raw ? t.builder.lookingUp : ids.length > 1 ? t.builder.loadingSources : t.builder.loadingSource))}
         </span>
       </div>
       {(source || !hasRuleValue) && (
@@ -329,7 +328,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           playCounts={playCounts}
           withPopularity={withPopularity}
           withAdded
-          emptyMessage={hasRuleValue ? undefined : 'Escribe un valor en las reglas para ver los temas que coinciden.'}
+          emptyMessage={hasRuleValue ? undefined : t.builder.typeValue}
         />
       )}
     </form>

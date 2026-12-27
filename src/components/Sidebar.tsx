@@ -1,23 +1,18 @@
 import { useId, useRef, useState } from 'react';
 import type { PlaylistInfo, SmartPlaylist } from '../lib/types';
 import { LIKED_ID } from '../lib/types';
+import { lang, t } from '../lib/i18n';
 
 export type Selection = { kind: 'source' | 'smart'; id: string } | { kind: 'home' };
 
-const ORDERS = {
-  original: ['⇅', 'Orden original'],
-  az: ['A–Z', 'Nombre (A–Z)'],
-  za: ['Z–A', 'Nombre (Z–A)'],
-  most: ['Temas↓', 'Más temas primero'],
-  least: ['Temas↑', 'Menos temas primero'],
-} as const;
+const ORDERS = t.sidebar.orders;
 
 export type Order = keyof typeof ORDERS;
 
 /** Unknown counts go last either way. */
 export function sortLists<T extends { name: string }>(lists: T[], order: Order, count: (list: T) => number | undefined) {
   if (order === 'original') return lists;
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name, 'es', { numeric: true });
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name, lang, { numeric: true });
   return [...lists].sort((a, b) => {
     if (order === 'az') return byName(a, b);
     if (order === 'za') return byName(b, a);
@@ -35,11 +30,13 @@ interface Props {
   canCreate: boolean;
   onSelect(selection: Selection): void;
   onNew(): void;
+  /** Whether there is an activity panel to jump to. */
+  activityShown?: boolean;
   /** Absent while nothing can be deleted. */
   onDelete?(selection: { kind: 'source' | 'smart'; id: string }): void;
 }
 
-export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete }: Props) {
+export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete, activityShown = true }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [smartOrder, setSmartOrder] = useState<Order>('original');
   const [sourceOrder, setSourceOrder] = useState<Order>('original');
@@ -63,7 +60,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
       >
         <span className="w-4 text-center text-accent">{icon}</span>
         <span className="min-w-0 flex-1 max-lg:[overflow-wrap:anywhere] lg:truncate">{name}</span>
-        {failed && <span title="Error al sincronizar">⚠️</span>}
+        {failed && <span title={t.sidebar.syncFailed}>⚠️</span>}
         <span
           className={`min-w-7 text-right text-xs text-neutral-500 ${
             onDelete && id !== LIKED_ID ? 'group-hover:invisible group-has-[[data-delete]:focus-visible]:invisible' : ''
@@ -78,8 +75,8 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
           type="button"
           data-delete
           className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-neutral-400 opacity-0 group-hover:opacity-100 hover:bg-red-950 hover:text-red-300 focus-visible:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:size-11 [@media(hover:none)]:shrink-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100"
-          aria-label={`Borrar playlist ${name}`}
-          title="Borrar playlist"
+          aria-label={t.sidebar.deleteNamed(name)}
+          title={t.sidebar.deletePlaylist}
           onClick={() => onDelete({ kind, id })}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -99,7 +96,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
         <span aria-hidden="true">{ORDERS[order][0]}</span>
         <select
           className="absolute inset-0 cursor-pointer opacity-0"
-          aria-label={`Ordenar ${title.toLowerCase()}`}
+          aria-label={t.sidebar.sort(title)}
           title={ORDERS[order][1]}
           value={order}
           onChange={(e) => setOrder(e.target.value as Order)}
@@ -109,30 +106,30 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
       </span>
     </div>
   );
-  // «Canciones que te gustan» stays on top whatever the order.
+  // Liked songs stay on top whatever the order.
   const liked = sources.filter((p) => p.id === LIKED_ID);
   const others = sources.filter((p) => p.id !== LIKED_ID);
 
   return (
-    <nav className="shrink-0 overflow-y-auto max-lg:overflow-visible border-b border-line bg-panel p-3 lg:w-64 lg:border-r lg:border-b-0">
+    <nav className="relative shrink-0 overflow-y-auto max-lg:overflow-visible border-b border-line bg-panel p-3 lg:w-64 lg:border-r lg:border-b-0">
       <div className="flex gap-2 lg:hidden">
         <button ref={toggleButton} className="btn flex-1" aria-expanded={expanded} aria-controls={listsId} onClick={() => setExpanded(!expanded)}>
-          Listas <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+          {t.sidebar.lists} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
         </button>
-        <a className="btn flex-1" href="#activity" onClick={() => setExpanded(false)}>Actividad</a>
+        {activityShown && <a className="btn flex-1" href="#activity" onClick={() => setExpanded(false)}>{t.sidebar.activity}</a>}
       </div>
       <div id={listsId} className={`space-y-5 max-lg:pt-3 ${expanded ? '' : 'max-lg:hidden'}`}>
         <div className="sticky top-0 z-10 -mx-3 flex h-15 items-center bg-panel px-3 lg:-top-3 lg:-mt-3">
           <button className="btn-primary w-full" onClick={() => choose(onNew)} disabled={!canCreate}>
-            + Nueva
+            {t.sidebar.newList}
           </button>
         </div>
         <div className="!mt-0">
-          {section('Playlists inteligentes', smartOrder, setSmartOrder)}
+          {section(t.sidebar.smart, smartOrder, setSmartOrder)}
           <ul>{sortLists(smart, smartOrder, (s) => s.trackCount).map((s) => item('smart', s.id, '⚙', s.name, s.trackCount, Boolean(s.error)))}</ul>
         </div>
         <div>
-          {section('Listas origen', sourceOrder, setSourceOrder)}
+          {section(t.sidebar.sources, sourceOrder, setSourceOrder)}
           <ul>{[...liked, ...sortLists(others, sourceOrder, (p) => p.total)].map((p) => item('source', p.id, p.id === LIKED_ID ? '★' : '♪', p.name, p.total))}</ul>
         </div>
       </div>

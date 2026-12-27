@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { activeSources, pageOf, SOURCES, type Photo, type PhotoKeys, type Source } from '../lib/cover';
+import { t } from '../lib/i18n';
 
 interface Props {
   photos: Photo[];
@@ -27,14 +28,14 @@ export function PhotoResults({ photos, failed, keys, selected, onSelect }: Props
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Fuente de las fotos">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t.cover.photoSource}>
         {(['all', ...sources] as const).map((source) => (
           <button key={source} type="button" aria-pressed={chosen === source} className={`${chosen === source ? 'btn-primary' : 'btn'} text-xs`} onClick={() => (setFilter(source), setPage(0))}>
-            {source === 'all' ? 'Todas' : SOURCES[source]}
+            {source === 'all' ? t.cover.all : SOURCES[source]}
           </button>
         ))}
       </div>
-      {down.length > 0 && <p className="text-xs text-amber-300">No respondió: {down.map((source) => SOURCES[source]).join(', ')}.</p>}
+      {down.length > 0 && <p className="text-xs text-amber-300">{t.cover.noAnswer(down.map((source) => SOURCES[source]).join(', '))}</p>}
       {usable.length ? (
         <>
           <div className="grid max-w-[21.5rem] grid-cols-4 gap-2">
@@ -48,12 +49,12 @@ export function PhotoResults({ photos, failed, keys, selected, onSelect }: Props
             })}
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <button type="button" className="btn" disabled={current.page === 0} onClick={() => setPage(current.page - 1)}>Anterior</button>
-            <span aria-live="polite">{`Página ${current.page + 1} de ${current.pages}`}</span>
-            <button type="button" className="btn" disabled={current.page === current.pages - 1} onClick={() => setPage(current.page + 1)}>Siguiente</button>
+            <button type="button" className="btn" disabled={current.page === 0} onClick={() => setPage(current.page - 1)}>{t.cover.previous}</button>
+            <span aria-live="polite">{t.cover.page(current.page + 1, current.pages)}</span>
+            <button type="button" className="btn" disabled={current.page === current.pages - 1} onClick={() => setPage(current.page + 1)}>{t.cover.next}</button>
           </div>
         </>
-      ) : <p className="text-xs text-neutral-500">Sin fotos para esa búsqueda. Prueba con otras palabras, por ejemplo en inglés.</p>}
+      ) : <p className="text-xs text-neutral-500">{t.cover.noPhotos}</p>}
     </div>
   );
 }
