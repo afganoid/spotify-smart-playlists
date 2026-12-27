@@ -9,11 +9,11 @@ const files = Object.keys(import.meta.glob('../public/**/*'));
 const inPublic = (path: string) => files.includes(`../public/${path}`);
 
 describe('brand', () => {
-  it('shows the wordmark for dark backgrounds, named Smart Playlists', () => {
+  it('shows the two-line wordmark for dark backgrounds, named Smart Playlists', () => {
     const html = renderToStaticMarkup(<Logo />);
     expect(html).toContain('alt="Smart Playlists"');
     const src = /src="\/([^"]+)"/.exec(html)![1];
-    expect(src).toBe('assets/brand/logos/logo-horizontal-dark-white.svg');
+    expect(src).toBe('assets/brand/logos/logo-stacked-dark-white.svg');
     expect(inPublic(src)).toBe(true);
   });
 
