@@ -623,7 +623,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3">
         <h1 className="text-lg font-bold tracking-tight">
           <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
-            <Logo /> {t.appName}
+            <Logo />
           </button>
         </h1>
         <div
