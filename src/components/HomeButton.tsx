@@ -4,7 +4,7 @@ export function HomeButton({ active, onClick }: { active: boolean; onClick(): vo
   return (
     <button
       type="button"
-      className={`btn ${active ? 'border-accent text-accent' : ''}`}
+      className={`btn max-lg:px-0 ${active ? 'border-accent text-accent' : ''}`}
       aria-label={t.home}
       title={t.home}
       aria-current={active ? 'page' : undefined}

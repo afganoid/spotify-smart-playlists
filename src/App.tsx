@@ -620,14 +620,14 @@ export default function App({ loginError }: { loginError: Error | null }) {
   // Side by side, only the columns scroll; `relative` keeps their positioned content from stretching the page.
   return (
     <div className="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3">
-        <h1 className="text-lg font-bold tracking-tight">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3 max-lg:gap-x-2 max-[21rem]:gap-x-1 max-[21rem]:px-3">
+        <h1 className="text-lg font-bold tracking-tight max-lg:mr-auto">
           <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
             <Logo />
           </button>
         </h1>
         <div
-          className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto font-mono text-xs text-emerald-200/80 shadow-inner max-sm:basis-full max-sm:[overflow-wrap:anywhere]"
+          className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto font-mono text-xs text-emerald-200/80 shadow-inner max-lg:order-4 max-lg:basis-full max-sm:[overflow-wrap:anywhere]"
           role="status"
         >
           <div>{mode === 'demo' ? t.app.demoMode : sessionError ? t.app.sessionExpired : user ? `SPOTIFY · ${user.name}` : t.app.connecting}</div>
@@ -635,31 +635,36 @@ export default function App({ loginError }: { loginError: Error | null }) {
             ? `${lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ` : ''}${isStaticMode() ? t.app.localSync : t.app.serverSync}`
             : lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ${t.app.every30s}` : t.app.notSynced}</div>
         </div>
-        <button className="btn max-sm:px-3" onClick={() => void sync(true)} disabled={busy || syncPaused}>
-          ⟳ {t.app.syncNow}
+        <button className="btn relative max-lg:order-2 max-lg:w-11 max-lg:px-0" title={t.app.syncNow} onClick={() => void sync(true)} disabled={busy || syncPaused}>
+          <span aria-hidden="true">⟳</span> <span className="max-lg:sr-only">{t.app.syncNow}</span>
         </button>
         {mode === 'demo' && (
           <>
-            <button className="btn-primary max-sm:px-3" onClick={() => (hasSession() ? switchMode('spotify') : void reconnect())}>
+            <button className="btn-primary max-lg:order-5 max-sm:px-3" onClick={() => (hasSession() ? switchMode('spotify') : void reconnect())}>
               {t.app.connectSpotify}
             </button>
             {!hasSession() && preferredClientId() && (
-              <button className="text-xs text-neutral-400 underline" onClick={() => setConnecting(true)}>
+              <button className="text-xs text-neutral-400 underline max-lg:order-5" onClick={() => setConnecting(true)}>
                 {t.app.otherClientId}
               </button>
             )}
           </>
         )}
-        <div className="flex items-center gap-2">
-          <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
-          <ActivityButton open={activity} onClick={() => showActivity(!activity)} />
-          <HeaderMenu
-            key={session}
-            session={session}
-            busy={busy}
-            onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
-            account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
-          />
+        {/* Stacked, these join the header's row so that sync can sit beside the menu. */}
+        <div className="flex items-center gap-2 max-lg:contents">
+          <div className="flex gap-2 max-lg:order-1">
+            <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
+            <ActivityButton open={activity} onClick={() => showActivity(!activity)} />
+          </div>
+          <div className="max-lg:order-3">
+            <HeaderMenu
+              key={session}
+              session={session}
+              busy={busy}
+              onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
+              account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
+            />
+          </div>
         </div>
       </header>
 
@@ -750,7 +755,6 @@ export default function App({ loginError }: { loginError: Error | null }) {
           onSelect={open}
           onDelete={sessionError || rateLimitUntil ? undefined : deletePlaylist}
           onNew={() => createSmart()}
-          activityShown={activity}
           canCreate={dataKey !== null && sources.length > 0 && !emptyLibrary && !sessionError}
         />
 

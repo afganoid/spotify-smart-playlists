@@ -68,7 +68,6 @@ export const es: Messages = {
   },
   sidebar: {
     lists: 'Listas',
-    activity: 'Actividad',
     newList: '+ Nueva',
     smart: 'Playlists inteligentes',
     sources: 'Listas origen',
