@@ -250,6 +250,11 @@ export function createDemoProvider(
     async renamePlaylist(id, name) {
       update(id, (p) => (p.name = name));
     },
+    async deletePlaylist(id) {
+      if (id === LIKED_ID) throw new Error('«Canciones que te gustan» no se puede borrar.');
+      const library = read();
+      write({ ...library, playlists: library.playlists.filter((p) => p.id !== id) });
+    },
     async writePlaylist(id, _plan, desired) {
       update(id, (p) => (p.trackIds = desired.map((t) => t.id)));
     },

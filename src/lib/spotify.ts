@@ -330,7 +330,10 @@ export function createSpotifyProvider(
           // Items of Spotify's own playlists are not readable.
           if (!p || p.owner?.id === 'spotify') continue;
           snapshots.set(p.id, p.snapshot_id);
-          result.push({ id: p.id, name: p.name, ownerId: p.owner?.id, total: (p.items ?? p.tracks)?.total ?? 0, snapshotId: p.snapshot_id });
+          result.push({
+            id: p.id, name: p.name, ownerId: p.owner?.id, total: (p.items ?? p.tracks)?.total ?? 0, snapshotId: p.snapshot_id,
+            imageUrl: p.images?.[0]?.url,
+          });
         }
         remembered?.set(result);
         listed = { at: Date.now(), playlists: result };
@@ -386,6 +389,15 @@ export function createSpotifyProvider(
     async renamePlaylist(id, name) {
       listed = undefined;
       await call(`/playlists/${id}`, { method: 'PUT', body: { name } });
+    },
+
+    async deletePlaylist(id) {
+      // Development Mode apps no longer have DELETE /playlists/{id}/followers.
+      await call(`/me/library?uris=${encodeURIComponent(`spotify:playlist:${id}`)}`, { method: 'DELETE' });
+      listed = undefined;
+      cache.delete(id);
+      snapshots.delete(id);
+      remembered?.set(remembered.get().filter((p) => p.id !== id));
     },
 
     async writePlaylist(id, plan, desired) {

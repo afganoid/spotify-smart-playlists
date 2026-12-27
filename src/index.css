@@ -24,6 +24,10 @@ body {
   @apply btn border-accent bg-accent font-semibold text-black hover:border-accent hover:brightness-110;
 }
 
+@utility menu-item {
+  @apply flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40 max-lg:min-h-11;
+}
+
 @utility field {
   @apply min-w-0 rounded-md border border-line bg-base px-2.5 py-1.5 text-sm outline-none focus:border-accent max-lg:min-h-11 max-lg:text-[1rem];
 }

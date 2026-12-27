@@ -194,7 +194,7 @@ describe('syncAll', () => {
     expect(await titles(edited)).toEqual(['Zoom', 'De música ligera']);
     expect(await titles(unchanged)).toEqual(original);
     expect(log.filter((entry) => entry.kind === 'updated')).toEqual([
-      { playlistName: edited.name, kind: 'updated', message: '+2 agregados, −2 quitados' },
+      { listId: edited.id, playlistName: edited.name, kind: 'updated', message: '+2 agregados, −2 quitados' },
     ]);
   });
 });
