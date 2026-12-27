@@ -1,5 +1,5 @@
 import { SpotifyError } from './errors';
-import { evaluate, isRuleComplete, uniqueTracks } from './rules';
+import { evaluate, isRuleComplete, songKey, uniqueTracks } from './rules';
 import { sourceIds, type LogEntry, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type Track, type WritePlan } from './types';
 
 /** Decides the cheapest write that turns `current` into `desired` (both lists of track URIs). */
@@ -21,6 +21,13 @@ export async function readSources(provider: MusicProvider, ids: string[], force?
   const lists: Track[][] = [];
   for (const id of ids) lists.push(await provider.getTracks(id, force));
   return uniqueTracks(lists.flat());
+}
+
+/** The tracks whose song `held` doesn't have yet, under any release. */
+function lacking(held: Track[], tracks: Track[]) {
+  const uris = new Set(held.map((t) => t.uri));
+  const songs = new Set(held.map(songKey));
+  return tracks.filter((t) => !uris.has(t.uri) && !songs.has(songKey(t)));
 }
 
 /** Whether `playlistId` is `other`, or is filled from it through any chain of rules. */
@@ -107,17 +114,13 @@ async function syncOne(
     }
     held = await provider.getTracks(targetId, fresh);
     // Appending what a stale copy lacks would list a track twice.
-    const missing = () => desired.some((track) => !held.some((old) => old.uri === track.uri));
-    if (list.keepExistingTracks && !fresh && missing()) held = await provider.getTracks(targetId, true);
+    if (list.keepExistingTracks && !fresh && lacking(held, desired).length) held = await provider.getTracks(targetId, true);
     current = held.map((t) => t.uri);
     others = provider.otherItems?.(targetId) ?? 0;
   }
 
   const append = list.keepExistingTracks && !created;
-  if (append) {
-    const present = new Set(current);
-    desired = [...held, ...desired.filter((t) => !present.has(t.uri))];
-  }
+  if (append) desired = [...held, ...lacking(held, desired)];
   const plan = planSync(current, desired.map((t) => t.uri));
   // Items that aren't tracks can only be removed by replacing the whole playlist.
   if (others && !append) plan.strategy = 'replace';

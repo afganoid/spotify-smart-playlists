@@ -204,16 +204,66 @@ export function uniqueTracks(tracks: Track[]): Track[] {
   return [...unique.values()];
 }
 
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’`´]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+
+const REMASTER = /^(re)?master(ed|izado|izada|izacion)?$/;
+/** Words that say which release a recording comes from, not how it was played. */
+const RELEASE = /^(deluxe|single|album|radio|bonus|mono|stereo|anniversary|expanded)$/;
+const FILLER = /^(version|edit|edition|edicion|track|digital|digitally|super|special|the|and|\d{4}|\d+(st|nd|rd|th))$/;
+
+/** What a title suffix such as “(Live, 2011 Remaster)” says about the performance: here, “live”. */
+function performance(suffix: string) {
+  const words = plain(suffix).split(' ');
+  const release = (word: string) => REMASTER.test(word) || RELEASE.test(word);
+  if (words.some(release) && words.every((word) => release(word) || FILLER.test(word))) return '';
+  if (!words.some((word) => REMASTER.test(word))) return words.join(' ');
+  return words.filter((word) => !REMASTER.test(word) && !/^(\d{4}|digital|digitally)$/.test(word)).join(' ');
+}
+
+/** The same for two releases of a recording by an artist, and different for a live, acoustic, demo or remix one. */
+export function songKey({ uri, title, artists }: Track): string {
+  const suffixes: string[] = [];
+  const bracketless = title.replace(/[([]([^()[\]]*)[)\]]/g, (_, inside: string) => (suffixes.push(inside), ' '));
+  const [name, ...dashed] = bracketless.split(/\s+[-–—]\s+/);
+  const artist = plain(artists[0] ?? '') || artists[0]?.trim();
+  const song = plain(name) || title.trim();
+  if (!song || !artist) return uri;
+  return JSON.stringify([artist, song, ...[...dashed, ...suffixes].map(performance).filter(Boolean).sort()]);
+}
+
+/** One copy of each song: the first one, with the latest date any of them was added. */
+function uniqueSongs(tracks: Track[]): Track[] {
+  const unique = new Map<string, Track>();
+  for (const track of tracks) {
+    const key = songKey(track);
+    const kept = unique.get(key);
+    if (!kept) unique.set(key, track);
+    else if ((addedTime(track) ?? 0) > (addedTime(kept) ?? 0)) unique.set(key, { ...kept, addedAt: track.addedAt });
+  }
+  return [...unique.values()];
+}
+
 export function evaluate(
   tracks: Track[],
   { id = '', match, rules, sort, limit, limitUnit }: Criteria & { id?: string },
   now = new Date(),
 ): Track[] {
   if (rules.length === 0) return [];
-  const matched = uniqueTracks(tracks).filter((track) => {
-    const test = (rule: RuleNode) => matchesRule(track, rule, now);
-    return match === 'all' ? rules.every(test) : rules.some(test);
-  });
+  // Songs are merged after matching: a compilation's copy may fail a year or album rule that the original passes.
+  const matched = uniqueSongs(
+    uniqueTracks(tracks).filter((track) => {
+      const test = (rule: RuleNode) => matchesRule(track, rule, now);
+      return match === 'all' ? rules.every(test) : rules.some(test);
+    }),
+  );
   if (sort === 'random') matched.sort((a, b) => hash(id + a.uri) - hash(id + b.uri));
   else if (sort !== 'source') matched.sort(comparators[sort]);
   return limit && limit > 0 ? applyLimit(matched, limit, limitUnit) : matched;

@@ -101,7 +101,7 @@ describe('a forced sync', () => {
       const { pathname } = new URL(String(input));
       const items = pathname === '/v1/me/playlists'
         ? ['source', 'target'].map((id) => ({ id, name: 'S', snapshot_id: 'same', owner: { id: 'u' } }))
-        : Array.from({ length: songs }, (_, i) => ({ item: { ...item.item, id: `t${i}`, uri: `spotify:track:t${i}` } }));
+        : Array.from({ length: songs }, (_, i) => ({ item: { ...item.item, id: `t${i}`, name: `Song ${i}`, uri: `spotify:track:t${i}` } }));
       return new Response(JSON.stringify({ items, total: items.length, next: null, snapshot_id: 'same' }));
     });
     const provider = createSpotifyProvider(async () => 'token', fetcher, undefined, undefined, undefined, { listTtlMs: 60_000 });
