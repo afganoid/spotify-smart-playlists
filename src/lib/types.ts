@@ -15,11 +15,13 @@ export interface Track {
   /** Same order as `artists`. */
   artistIds?: string[];
   genres?: string[];
+  /** ISO codes of the countries of its artists. */
+  artistCountries?: string[];
   /** The "top tracks" periods the track belongs to. */
   topRanges?: TopRange[];
 }
 
-export type TextField = 'artist' | 'genre' | 'title' | 'album';
+export type TextField = 'artist' | 'genre' | 'country' | 'title' | 'album';
 export type TopRange = 'short_term' | 'medium_term' | 'long_term';
 export type NumberField = 'year' | 'duration' | 'popularity' | 'playCount';
 export type TextOp = 'contains' | 'notContains' | 'is' | 'isNot' | 'startsWith' | 'endsWith';

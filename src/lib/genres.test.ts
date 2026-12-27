@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGenreLookup } from './genres';
 
+const info = (genres: string[], country = '') => ({ genres, country });
+
 const link = (spotify: string, mbid: string) => ({
   resource: `https://open.spotify.com/artist/${spotify}`,
   relations: [{ artist: { id: mbid } }],
@@ -34,7 +36,7 @@ describe('createGenreLookup', () => {
         ],
       };
     });
-    const expected = new Map([['a', ['thrash metal', 'metal']], ['b', ['cumbia']], ['c', []]]);
+    const expected = new Map([['a', info(['thrash metal', 'metal'])], ['b', info(['cumbia'])], ['c', info([])]]);
     expect(await lookup(artists)).toEqual(expected);
     expect(calls).toHaveLength(3);
     expect(await lookup(artists)).toEqual(expected);
@@ -53,7 +55,7 @@ describe('createGenreLookup', () => {
     const lookup = createGenreLookup(fetcher as unknown as typeof fetch, 0);
     await lookup(new Map([['a', 'X']]));
     const slow = lookup(new Map([['slow', 'S']]));
-    expect(await lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', ['metal', 'rock']]]));
+    expect(await lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', info(['metal', 'rock'])]]));
     release();
     await slow;
   });
@@ -61,22 +63,22 @@ describe('createGenreLookup', () => {
   it('accepts the answer for a single resource and an unknown one', async () => {
     const one = fake((url) =>
       url.pathname === '/ws/2/url' ? link('a', 'm1') : { artists: [{ id: 'm1', name: 'X', tags: [{ name: 'rock', count: 2 }] }] });
-    expect(await one.lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', ['rock']]]));
+    expect(await one.lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', info(['rock'])]]));
     const none = fake((url) => (url.pathname === '/ws/2/url' ? new Response('{}', { status: 404 }) : { artists: [] }));
-    expect(await none.lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', []]]));
+    expect(await none.lookup(new Map([['a', 'X']]))).toEqual(new Map([['a', info([])]]));
   });
 
   it('retries while MusicBrainz is busy, then fails without remembering an empty answer', async () => {
     let busy = 2;
     const retried = fake((url) => (busy-- > 0 ? new Response('busy', { status: 503 }) : url.pathname === '/ws/2/url' ? { urls: [] } : { artists: [] }));
-    await expect(retried.lookup(new Map([['a', 'X']]))).resolves.toEqual(new Map([['a', []]]));
+    await expect(retried.lookup(new Map([['a', 'X']]))).resolves.toEqual(new Map([['a', info([])]]));
 
     let down = true;
     const failed = fake((url) =>
       down ? new Response('busy', { status: 503 }) : url.pathname === '/ws/2/url' ? link('a', 'm1') : { artists: [{ id: 'm1', name: 'X', tags: [{ name: 'rock', count: 1 }] }] });
     await expect(failed.lookup(new Map([['a', 'X']]))).rejects.toThrow('MusicBrainz no responde');
     down = false;
-    await expect(failed.lookup(new Map([['a', 'X']]))).resolves.toEqual(new Map([['a', ['rock']]]));
+    await expect(failed.lookup(new Map([['a', 'X']]))).resolves.toEqual(new Map([['a', info(['rock'])]]));
   });
 });
 
@@ -89,17 +91,17 @@ describe('kept and progressive genres', () => {
   const artists = new Map(Array.from({ length: 15 }, (_, i) => [`id${i}`, `Band${i}`]));
 
   it('reports answers as they arrive and remembers them for 30 days', async () => {
-    let entries: Record<string, [number, string[]]> = {};
+    let entries: Record<string, [number, string[], string]> = {};
     const store = { load: () => entries, save: (next: typeof entries) => { entries = { ...next }; } };
     const sizes: number[] = [];
     await createGenreLookup(respond, 0, store)(artists, (known) => sizes.push(known.size));
     expect(sizes).toEqual([0, 10, 15]);
 
     respond.mockClear();
-    expect((await createGenreLookup(respond, 0, store)(artists)).get('id3')).toEqual(['rock']);
+    expect((await createGenreLookup(respond, 0, store)(artists)).get('id3')).toEqual(info(['rock']));
     expect(respond).not.toHaveBeenCalled();
 
-    entries = Object.fromEntries(Object.entries(entries).map(([id, [, genres]]) => [id, [Date.now() - 31 * 86_400_000, genres]]));
+    entries = Object.fromEntries(Object.entries(entries).map(([id, [, genres, country]]) => [id, [Date.now() - 31 * 86_400_000, genres, country]]));
     await createGenreLookup(respond, 0, store)(artists);
     expect(respond).toHaveBeenCalled();
   });

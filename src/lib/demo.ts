@@ -63,6 +63,19 @@ const DEMO_GENRES: Record<string, string[]> = {
   Metallica: ['metal', 'thrash metal', 'heavy metal'],
 };
 
+const DEMO_COUNTRIES: Record<string, string> = {
+  'Soda Stereo': 'AR',
+  'Gustavo Cerati': 'AR',
+  'Charly García': 'AR',
+  'Serú Girán': 'AR',
+  Almendra: 'AR',
+  Radiohead: 'GB',
+  'Pink Floyd': 'GB',
+  'Arctic Monkeys': 'GB',
+  'Daft Punk': 'FR',
+  Metallica: 'US',
+};
+
 const catalog: Track[] = rows.map(([title, artist, album, year, duration, popularity], i) => {
   const [m, s] = duration.split(':').map(Number);
   const id = `demo-${i + 1}`;
@@ -104,6 +117,7 @@ export function demoTracks(library: DemoLibrary, playlistId: string): Track[] {
       ...track,
       playCount: Number.isSafeInteger(catalogIndex) && catalogIndex > 0 ? (catalogIndex * 13) % 31 : 0,
       genres: [...new Set(track.artists.flatMap((artist) => DEMO_GENRES[artist] ?? []))],
+      artistCountries: [...new Set(track.artists.flatMap((artist) => DEMO_COUNTRIES[artist] ?? []))],
       topRanges: (Object.keys(DEMO_TOP) as TopRange[]).filter((range) => DEMO_TOP[range].includes(id)),
       addedAt: playlist.added?.[id] ?? null,
     };

@@ -4,6 +4,7 @@ import { SpotifyError } from '../lib/errors';
 import { LIMIT_UNITS, SORT_LABELS } from '../lib/labels';
 import { attachPlayCounts, type PlayHistory } from '../lib/plays';
 import { completeRules, evaluate, isRuleComplete, parseLimit, ruleNeeds } from '../lib/rules';
+import { countryName } from '../lib/countries';
 import { readsFrom, readSources } from '../lib/sync';
 import { MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
 import { CoverPicker, type CoverChoice } from './CoverPicker';
@@ -88,7 +89,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
 
   const raw = loaded?.id === sourceKey ? loaded : null;
   const needed = ruleNeeds(list.rules, list.sort);
-  const needs = needed.genre || needed.ranges.length || (needed.playCount && !playCounts) ? JSON.stringify(needed) : '';
+  const needs = needed.genre || needed.country || needed.ranges.length || (needed.playCount && !playCounts) ? JSON.stringify(needed) : '';
   const enriching = Boolean(needs && provider.enrich && raw && !raw.error);
 
   useEffect(() => {
@@ -116,6 +117,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
   }, [source, list, needed.playCount, playCounts, previewError]);
   const artists = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.artists))].sort(), [source]);
   const genres = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.genres ?? []))].sort(), [source]);
+  const countries = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.artistCountries ?? []))].map(countryName).sort(), [source]);
   const hasSource = ids.every((id) => allowed.some((s) => s.id === id));
   const onExisting = list.keepExistingTracks !== undefined;
   const chooseTarget = (id: string) => {
@@ -224,6 +226,11 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
             <option key={g} value={g} />
           ))}
         </datalist>
+        <datalist id="countries">
+          {countries.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <datalist id="artists">
           {artists.map((a) => (
             <option key={a} value={a} />
@@ -267,6 +274,11 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
         {needed.genre && (
           <p className="text-xs text-neutral-500">
             Los géneros son los del artista, casi siempre en inglés, y en Spotify se consultan en MusicBrainz: algunos artistas pueden no tener ninguno.
+          </p>
+        )}
+        {needed.country && (
+          <p className="text-xs text-neutral-500">
+            El país sale de MusicBrainz y es el del artista, no el del álbum. Si no figura, “no es” y “no contiene” dejan pasar el tema.
           </p>
         )}
         {needed.ranges.length > 0 && (

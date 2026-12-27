@@ -1,7 +1,8 @@
+import { countryNames, isCountryCode } from './countries';
 import type { Criteria, LimitUnit, NumberField, Rule, RuleNode, SortKey, TextField, TopRange, Track } from './types';
 
 export const isTextField = (field: Rule['field']): field is TextField =>
-  field === 'artist' || field === 'genre' || field === 'title' || field === 'album';
+  field === 'artist' || field === 'genre' || field === 'country' || field === 'title' || field === 'album';
 
 export const TOP_RANGES: Record<TopRange, string> = {
   short_term: 'Últimas 4 semanas',
@@ -18,6 +19,7 @@ export function ruleNeeds(rules: RuleNode[], sort?: SortKey) {
   const ranges = all.flatMap((r) => (r.field === 'topTracks' && isTopRange(r.value) ? [r.value] : []));
   return {
     genre: all.some((r) => r.field === 'genre'),
+    country: all.some((r) => r.field === 'country'),
     ranges: [...new Set(ranges)].sort(),
     playCount: sort === 'playCountDesc' || sort === 'playCountAsc' || all.some((r) => r.field === 'playCount'),
   };
@@ -124,14 +126,21 @@ export function matchesRule(track: Track, rule: RuleNode, now = new Date()): boo
   }
   if (isTextField(rule.field)) {
     const needle = normalize(rule.value);
+    // A code names one country, so it is only compared whole.
+    const code = rule.field === 'country' && isCountryCode(needle);
+    const op = code && (rule.op === 'contains' || rule.op === 'startsWith' || rule.op === 'endsWith') ? 'is'
+      : code && rule.op === 'notContains' ? 'isNot'
+        : rule.op;
     const values = (
-      rule.field === 'artist'
+      rule.field === 'country'
+        ? (track.artistCountries ?? []).flatMap(code ? (c) => [c] : countryNames)
+        : rule.field === 'artist'
         ? track.artists
         : rule.field === 'genre'
           ? track.genres ?? []
           : [rule.field === 'title' ? track.title : track.album]
     ).map(normalize);
-    switch (rule.op) {
+    switch (op) {
       case 'contains':
         return values.some((v) => v.includes(needle));
       case 'notContains':

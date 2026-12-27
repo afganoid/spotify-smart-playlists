@@ -1,7 +1,7 @@
 # spotify-smart-playlists
 
 Playlists inteligentes para Spotify, al estilo del viejo iTunes: eliges de una a tres listas origen ("Canciones que te gustan" o
-cualquier playlist; un tema repetido entre ellas entra una sola vez), defines reglas (artista, género, año/época, título, álbum, duración, fecha agregado, tus más escuchados, con grupos
+cualquier playlist; un tema repetido entre ellas entra una sola vez), defines reglas (artista, género, país del artista, año/época, título, álbum, duración, fecha agregado, tus más escuchados, con grupos
 “todas/cualquiera” anidados, orden y límite por temas, minutos u horas) y la app mantiene en tu cuenta una
 playlist que se actualiza sola.
 
@@ -55,6 +55,9 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - Spotify no informa géneros: se consultan en MusicBrainz (se le envían los artistas de la lista origen). La primera
   consulta de una biblioteca grande tarda cerca de un minuto y algunos artistas no tienen género.
 - Todas las tablas muestran «Género»: el del artista, según MusicBrainz.
+- «País del artista» también sale de MusicBrainz, en las mismas consultas. Se puede escribir en castellano, en inglés o
+  con el código de dos letras (`Argentina`, `United Kingdom`, `AR`). Con varios artistas alcanza con que uno coincida;
+  si no figura el país, «no es» y «no contiene» dejan pasar el tema.
 - «Tus más escuchados» usa los primeros 50 temas de cada período y pide el permiso `user-top-read`: una sesión
   anterior tiene que desconectar y volver a conectar.
 - La portada (automática con las tapas, foto buscada en internet o imagen propia) se genera en el navegador al guardar
