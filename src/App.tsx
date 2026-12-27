@@ -88,6 +88,8 @@ export default function App({ loginError }: { loginError: Error | null }) {
     setEditor(currentEditor.current);
   }, []);
   const [activity, setActivity] = useState(() => load('activityOpen', () => true));
+  // Narrow screens show the panel over the page, only when asked.
+  const [drawer, setDrawer] = useState(false);
   const showActivity = (open: boolean) => {
     save('activityOpen', open);
     setActivity(open);
@@ -635,8 +637,12 @@ export default function App({ loginError }: { loginError: Error | null }) {
             ? `${lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ` : ''}${isStaticMode() ? t.app.localSync : t.app.serverSync}`
             : lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ${t.app.every30s}` : t.app.notSynced}</div>
         </div>
-        <button className="btn relative max-lg:order-2 max-lg:w-11 max-lg:px-0" title={t.app.syncNow} onClick={() => void sync(true)} disabled={busy || syncPaused}>
-          <span aria-hidden="true">⟳</span> <span className="max-lg:sr-only">{t.app.syncNow}</span>
+        <button className="btn relative max-lg:order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title={t.app.syncNow} onClick={() => void sync(true)} disabled={busy || syncPaused}>
+          <span aria-hidden="true" className="max-lg:hidden">⟳</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M19 2v4h-4M5 22v-4h4" />
+          </svg>{' '}
+          <span className="max-lg:sr-only">{t.app.syncNow}</span>
         </button>
         {mode === 'demo' && (
           <>
@@ -654,7 +660,8 @@ export default function App({ loginError }: { loginError: Error | null }) {
         <div className="flex items-center gap-2 max-lg:contents">
           <div className="flex gap-2 max-lg:order-1">
             <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
-            <ActivityButton open={activity} onClick={() => showActivity(!activity)} />
+            <ActivityButton className="max-lg:hidden" open={activity} onClick={() => showActivity(!activity)} />
+            <ActivityButton className="lg:hidden" open={drawer} onClick={() => setDrawer(!drawer)} />
           </div>
           <div className="max-lg:order-3">
             <HeaderMenu
@@ -869,8 +876,15 @@ export default function App({ loginError }: { loginError: Error | null }) {
           )}
         </main>
 
-        {activity && (
-          <SyncLog entries={data.log} smart={smart} onOpen={(id) => open({ kind: 'smart', id })} onClose={() => showActivity(false)} />
+        {(activity || drawer) && (
+          <SyncLog
+            entries={data.log}
+            smart={smart}
+            docked={activity}
+            drawer={drawer}
+            onOpen={(id) => (setDrawer(false), open({ kind: 'smart', id }))}
+            onClose={() => (drawer ? setDrawer(false) : showActivity(false))}
+          />
         )}
       </div>
 
