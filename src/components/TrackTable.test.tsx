@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MusicProvider, Track } from '../lib/types';
-import { TrackTable } from './TrackTable';
+import { nextSort, sortRows, TrackTable } from './TrackTable';
 
 const track: Track = {
   id: 'a', uri: 'spotify:track:a', title: 'A', artists: ['X'], album: 'Y', year: 1990, durationMs: 1000, popularity: null,
@@ -12,7 +12,7 @@ const render = (patch: Partial<Track>, provider?: MusicProvider) =>
 describe('TrackTable genre column', () => {
   it('shows two genres, with all of them in the tooltip, and no top tracks column', () => {
     const html = render({ genres: ['metal', 'thrash metal', 'rock'] });
-    expect(html).toContain('>Género</th>');
+    expect(html).toContain('title="Ordenar por género">Género');
     expect(html).not.toContain('más escuchados');
     expect(html).toContain('<span title="metal, thrash metal, rock">metal, thrash metal</span>');
   });
@@ -29,7 +29,7 @@ describe('TrackTable genre column', () => {
 describe('TrackTable country column', () => {
   it('sits next to the genre, with Spanish names and all of them in the tooltip', () => {
     const html = render({ artistCountries: ['AR', 'GB', 'US'] });
-    expect(html).toMatch(/>Género<\/th><th[^>]*>País<\/th>/);
+    expect(html).toMatch(/>Género<\/span>.*?<\/th><th[^>]*><span class="sm:hidden">País</);
     expect(html).toContain('País: </span><span title="Argentina, Reino Unido, Estados Unidos">Argentina, Reino Unido</span></td>');
   });
 
@@ -42,7 +42,7 @@ describe('TrackTable country column', () => {
 
 describe('TrackTable play counts', () => {
   it('shows the column, responsive label, and zero when no plays are recorded', () => {
-    expect(render({ playCount: 4 })).toContain('>Reproducciones</th>');
+    expect(render({ playCount: 4 })).toContain('title="Ordenar por reproducciones">Reproducciones');
     expect(render({ playCount: 4 })).toContain('Reproducciones: </span>4</td>');
     expect(render({})).toContain('Reproducciones: </span>0</td>');
   });
@@ -52,5 +52,40 @@ describe('TrackTable play counts', () => {
       <TrackTable tracks={[{ ...track, playCount: 4 }]} playCounts={{ [track.uri]: 5 }} withPopularity={false} />,
     );
     expect(html).toContain('Reproducciones: </span>5</td>');
+  });
+});
+
+describe('TrackTable sorting', () => {
+  it('cycles ascending, descending and original, and «#» goes straight back', () => {
+    const asc = nextSort(null, 'Año');
+    expect(asc).toEqual({ column: 'Año', direction: 'asc' });
+    const desc = nextSort(asc, 'Año');
+    expect(desc).toEqual({ column: 'Año', direction: 'desc' });
+    expect(nextSort(desc, 'Año')).toBeNull();
+    expect(nextSort(desc, 'Título')).toEqual({ column: 'Título', direction: 'asc' });
+    expect(nextSort(desc, '#')).toBeNull();
+  });
+
+  it('compares text as Spanish does, ignoring case and accents', () => {
+    const words = ['zeta', 'Ñu', 'nube', 'ábaco', 'Abeja', 'oso'];
+    expect(sortRows(words, 'asc', (w) => w)).toEqual(['ábaco', 'Abeja', 'nube', 'Ñu', 'oso', 'zeta']);
+  });
+
+  it('compares numbers as numbers and keeps unknown values last in both directions', () => {
+    const rows = [9, undefined, 100, null, 0].map((n) => ({ n }));
+    const sorted = (direction: 'asc' | 'desc') => sortRows(rows, direction, (r) => r.n).map((r) => r.n);
+    expect(sorted('asc')).toEqual([0, 9, 100, undefined, null]);
+    expect(sorted('desc')).toEqual([100, 9, 0, undefined, null]);
+    expect(sortRows(['b', '', 'a'], 'desc', (w) => w)).toEqual(['b', 'a', '']);
+  });
+
+  it('offers every column shown, in the headers and on phones, starting unsorted', () => {
+    const html = render({});
+    for (const column of ['título', 'artista', 'álbum', 'año', 'duración', 'género', 'país', 'reproducciones']) {
+      expect(html).toContain(`title="Ordenar por ${column}"`);
+    }
+    expect(html).not.toContain('Ordenar por popularidad');
+    expect(html).toContain('aria-label="Ordenar temas por"');
+    expect(html).not.toContain('aria-sort');
   });
 });

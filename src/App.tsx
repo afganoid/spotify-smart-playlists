@@ -821,6 +821,7 @@ export default function App({ loginError }: { loginError: Error | null }) {
               )}
               {shown && shown.id === shownId ? (
                 <TrackTable
+                  key={shown.id}
                   tracks={shown.tracks}
                   provider={provider}
                   playCounts={mode === 'spotify' ? spotifyState?.playCounts : undefined}

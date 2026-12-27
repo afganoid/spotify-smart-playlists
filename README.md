@@ -57,6 +57,8 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - La popularidad solo existe en el modo demo: Spotify no la entrega a apps personales.
 - Spotify no informa géneros: se consultan en MusicBrainz (se le envían los artistas de la lista origen). La primera
   consulta de una biblioteca grande tarda cerca de un minuto y algunos artistas no tienen género.
+- Las tablas de temas se ordenan tocando el título de una columna (ascendente, descendente, orden original); en el
+  teléfono, con el selector sobre la tabla. Solo cambia cómo se ven: no reordena la playlist en Spotify.
 - Todas las tablas muestran «Género» y «País»: los del artista, según MusicBrainz.
 - «País del artista» también sale de MusicBrainz, en las mismas consultas. Se puede escribir en castellano, en inglés o
   con el código de dos letras (`Argentina`, `United Kingdom`, `AR`). Con varios artistas alcanza con que uno coincida;
