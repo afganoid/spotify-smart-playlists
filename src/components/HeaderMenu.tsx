@@ -122,48 +122,6 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
       id="header-menu"
       className="absolute right-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-sm shadow-2xl"
     >
-      {clientId && (
-        <button
-          className="btn"
-          type="button"
-          onClick={() => void copy(getStaticClientId(), 'Client ID copiado.', 'No hay un Client ID guardado.')}
-        >
-          Copiar Client ID
-        </button>
-      )}
-      {hasToken && (
-        <>
-          <button
-            className="btn"
-            type="button"
-            onClick={() => void copy(
-              getStaticRefreshToken(session),
-              'Token copiado. Pegalo solo en el secreto SPOTIFY_REFRESH_TOKEN de GitHub Actions.',
-              'Volvé a conectar Spotify antes de copiar el token.',
-            )}
-          >
-            Copiar token de renovación
-          </button>
-          <button className="btn" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
-          <button className="btn" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
-          <input
-            ref={picker}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(e) => {
-              void upload(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </>
-      )}
-      {(hasToken || configured) && (
-        <button className="btn" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
-      )}
-      {configured && github.message && (
-        <div className={github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}>{github.message}</div>
-      )}
       {account && (
         <>
           <button className="btn" type="button" onClick={account.onViewDemo} disabled={account.disconnecting}>
@@ -173,6 +131,55 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
             Desconectar
           </button>
         </>
+      )}
+      {(clientId || hasToken || configured) && (
+        <details>
+          <summary className="cursor-pointer select-none px-1 py-1 text-neutral-400 hover:text-neutral-200">Avanzado</summary>
+          <div className="mt-2 flex flex-col gap-2">
+          {clientId && (
+            <button
+              className="btn"
+              type="button"
+              onClick={() => void copy(getStaticClientId(), 'Client ID copiado.', 'No hay un Client ID guardado.')}
+            >
+              Copiar Client ID
+            </button>
+          )}
+          {hasToken && (
+            <>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => void copy(
+                  getStaticRefreshToken(session),
+                  'Token copiado. Pegalo solo en el secreto SPOTIFY_REFRESH_TOKEN de GitHub Actions.',
+                  'Volvé a conectar Spotify antes de copiar el token.',
+                )}
+              >
+                Copiar token de renovación
+              </button>
+              <button className="btn" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
+              <button className="btn" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
+              <input
+                ref={picker}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(e) => {
+                  void upload(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </>
+          )}
+          {(hasToken || configured) && (
+            <button className="btn" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
+          )}
+          {configured && github.message && (
+            <div className={github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}>{github.message}</div>
+          )}
+          </div>
+        </details>
       )}
       <div role="status" className="empty:hidden">{notice}</div>
     </div>

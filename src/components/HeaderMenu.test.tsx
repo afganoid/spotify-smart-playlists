@@ -56,6 +56,20 @@ describe('header menu', () => {
     expect(menu(true)).not.toContain('Client ID');
     expect(menu(true)).not.toContain('Importar reglas');
     expect(menu(true)).not.toContain('GitHub');
+    expect(menu(true)).not.toContain('Avanzado');
+  });
+
+  it('shows the account actions, with everything else under a closed «Avanzado»', () => {
+    browser({ 'ssp.tokens': tokens, 'ssp.github': { token: 't', repo: 'o/r', branch: 'main' } });
+    const [top, advanced] = menu(true).split('<details>');
+    expect(top).toContain('Ver demo');
+    expect(top).toContain('Desconectar');
+    expect(top).not.toMatch(/Client ID|token|reglas|GitHub/);
+    expect(advanced).toMatch(/^<summary[^>]*>Avanzado<\/summary>/);
+    for (const label of ['Copiar Client ID', 'Copiar token de renovación', 'Exportar reglas', 'Importar reglas', 'Guardar reglas en GitHub']) {
+      expect(advanced).toContain(label);
+    }
+    expect(advanced).not.toContain('Desconectar');
   });
 
   it('keeps only the Client ID after disconnecting', () => {

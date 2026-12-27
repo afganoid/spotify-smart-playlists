@@ -97,7 +97,7 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    **Conectar con Spotify** e ingresá el Client ID de esa misma app. Si el repositorio tiene el secreto
    `SPOTIFY_CLIENT_ID` al publicar, el sitio lo incluye y conecta con un clic (**Usar otro Client ID** permite usar
    otra app). El Client ID queda visible en el sitio publicado; no es una contraseña.
-3. Guardá y sincronizá tus reglas en el sitio para que se creen los destinos. En el menú **☰** de la barra superior,
+3. Guardá y sincronizá tus reglas en el sitio para que se creen los destinos. En el menú **☰** de la barra superior, en **Avanzado**,
    usá **Exportar reglas** y reemplazá `smart-playlists.json` en `main` con el archivo descargado. Volvé a exportar
    y actualizar el archivo si cambiás, borrás o volvés a crear una lista. Si el repositorio es público, el JSON también
    lo es: incluye nombres, IDs de origen y destino y reglas, pero nunca credenciales.
@@ -105,9 +105,9 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    El sitio incluye ese archivo al publicarse: un navegador nuevo carga solo las reglas cuya playlist es propiedad de
    la cuenta conectada. Cada cuenta de Spotify guarda sus reglas por separado en el navegador.
    Las que ya están guardadas en un navegador no se pisan, y las borradas no vuelven. Para pasar cambios de un
-   navegador a otro, usá **Importar reglas** en el menú **☰**: ahí gana el archivo. Borrar una lista no se propaga.
+   navegador a otro, usá **Importar reglas** en **☰ → Avanzado**: ahí gana el archivo. Borrar una lista no se propaga.
 
-   Para no exportar a mano, usá **Guardar reglas en GitHub** (menú **☰**) con un
+   Para no exportar a mano, usá **Guardar reglas en GitHub** (**☰ → Avanzado**) con un
    [token fine-grained](https://github.com/settings/personal-access-tokens/new) limitado a este repositorio y con
    «Contents: Read and write». El token queda solo en ese navegador. Desde entonces crear, editar, importar y borrar
    reglas hace un commit de `smart-playlists.json` en `main`, y la app lee el archivo de GitHub al cargar y en cada
@@ -115,7 +115,7 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    Las listas nuevas se guardan cuando ya tienen su playlist en Spotify.
 4. En [Settings → Secrets and variables → Actions](https://github.com/doliaku/spotify-smart-playlists/settings/secrets/actions),
    creá dos **repository secrets**: `SPOTIFY_CLIENT_ID` con tu Client ID y `SPOTIFY_REFRESH_TOKEN` con lo que copia
-   **Copiar token de renovación** (en el mismo menú; **Copiar Client ID** copia el otro valor). No pegues el token en el JSON, el historial ni en un comentario.
+   **Copiar token de renovación** (en **☰ → Avanzado**; **Copiar Client ID** copia el otro valor). No pegues el token en el JSON, el historial ni en un comentario.
 5. Verificá que [GitHub Actions](https://github.com/doliaku/spotify-smart-playlists/settings/actions) esté habilitado y
    ejecutá [Sync Spotify playlists](https://github.com/doliaku/spotify-smart-playlists/actions/workflows/sync-playlists.yml)
    con **Run workflow** sobre `main`. Los próximos intentos se programan a los minutos 0 y 30 de cada hora (UTC);
