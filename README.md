@@ -46,6 +46,9 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - También podés agregar reglas a una playlist tuya que ya existe («Agregar reglas» al abrirla, o «Destino» al crear).
   Con «Mantener los temas que ya tiene» solo se agregan al final los que cumplan las reglas; nunca se quita ni se
   reordena, y el límite se aplica a las coincidencias, no al total de la lista.
+- No se repiten canciones: el mismo título y artista principal cuenta una sola vez aunque venga de otro álbum o
+  diga «Remastered», «Deluxe Edition», «Single Version», «Radio Edit», «Mono», etc. Las versiones en vivo, acústicas,
+  demos o remixes se consideran distintas. En una lista que mantiene sus temas, los que ya estaban repetidos quedan.
 - Una playlist inteligente puede ser lista origen de otra, mientras no se alimenten en círculo.
 - El año es el de publicación del álbum (una remasterización puede tener un año posterior).
 - La popularidad solo existe en el modo demo: Spotify no la entrega a apps personales.
