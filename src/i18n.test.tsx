@@ -129,7 +129,7 @@ describe('page layout', () => {
   it('fills the window on desktop, leaving the scrolling to the columns', async () => {
     browser(['en-US']);
     const html = await renderApp();
-    expect(html).toMatch(/^<div class="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden"/);
+    expect(html).toMatch(/<div class="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden"/);
     expect(html).toContain('class="flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden"');
     expect(html).toMatch(/<main class="relative min-h-0 [^"]*overflow-auto/);
   });

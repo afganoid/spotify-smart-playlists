@@ -3,7 +3,7 @@ import type { Messages } from '../i18n';
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const es: Messages = {
-  appName: 'Playlists inteligentes',
+  appName: 'Smart Playlists',
   likedSongs: 'Canciones que te gustan',
   close: 'Cerrar',
   cancel: 'Cancelar',
