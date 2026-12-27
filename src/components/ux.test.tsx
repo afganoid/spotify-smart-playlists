@@ -5,7 +5,8 @@ import { knownTops } from '../lib/genres';
 import { createSpotifyProvider } from '../lib/spotify';
 import { LIKED_ID, type LogEntry, type PlaylistInfo, type SmartPlaylist } from '../lib/types';
 import { Home, homeCards } from './Home';
-import { Sidebar } from './Sidebar';
+import { HomeButton } from './HomeButton';
+import { Sidebar, sortLists } from './Sidebar';
 import { SyncLog } from './SyncLog';
 
 const rule: SmartPlaylist = {
@@ -58,8 +59,42 @@ describe('sidebar', () => {
     expect(render()).not.toContain('Borrar playlist');
   });
 
-  it('keeps «Inicio» and «+ Nueva» stuck above the lists', () => {
-    expect(render()).toMatch(/class="sticky top-0[^"]*">.*Inicio.*\+ Nueva.*Playlists inteligentes/);
+  it('keeps «+ Nueva» and the section titles stuck, without «Inicio»', () => {
+    const html = render();
+    expect(html).not.toContain('Inicio');
+    expect(html).toMatch(/class="sticky top-0[^"]*">.*\+ Nueva/);
+    expect(html.match(/class="sticky top-15/g)).toHaveLength(2);
+  });
+
+  it('puts the trash can over the count, which hides on hover', () => {
+    const html = render(() => {});
+    expect(html.match(/group-hover:invisible/g)).toHaveLength(2);
+    expect(html).toMatch(/data-delete="true" class="absolute /);
+    expect(render()).not.toContain('group-hover:invisible');
+  });
+
+  it('has its own order control for each section', () => {
+    expect(render()).toContain('aria-label="Ordenar playlists inteligentes"');
+    expect(render()).toContain('aria-label="Ordenar listas origen"');
+  });
+
+  it('sorts by name or by number of songs, unknown counts last', () => {
+    const lists = [{ name: 'B', n: 2 }, { name: 'a10' }, { name: 'a2', n: 5 }];
+    const names = (order: Parameters<typeof sortLists>[1]) => sortLists<{ name: string; n?: number }>(lists, order, (l) => l.n).map((l) => l.name);
+    expect(names('original')).toEqual(['B', 'a10', 'a2']);
+    expect(names('az')).toEqual(['a2', 'a10', 'B']);
+    expect(names('za')).toEqual(['B', 'a10', 'a2']);
+    expect(names('most')).toEqual(['a2', 'B', 'a10']);
+    expect(names('least')).toEqual(['B', 'a2', 'a10']);
+  });
+});
+
+describe('header', () => {
+  it('has a home icon that shows when it is the current page', () => {
+    const html = renderToStaticMarkup(<HomeButton active onClick={() => {}} />);
+    expect(html).toContain('aria-label="Inicio"');
+    expect(html).toContain('aria-current="page"');
+    expect(renderToStaticMarkup(<HomeButton active={false} onClick={() => {}} />)).not.toContain('aria-current');
   });
 });
 
