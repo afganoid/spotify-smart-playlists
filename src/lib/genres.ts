@@ -71,6 +71,17 @@ function genresOf(artist: MbArtist | undefined): string[] {
 const infoOf = (artist: MbArtist | undefined): ArtistInfo =>
   ({ genres: genresOf(artist), country: artist?.country ?? artist?.area?.['iso-3166-1-codes']?.[0] ?? '' });
 
+/** The most common genres and countries among the artists already looked up. Asks nothing. */
+export function knownTops(store = browserGenreStore(), size = 5) {
+  const entries = Object.values(store?.load() ?? {}).filter((entry) => entry.length === 3);
+  const top = (values: string[]) => {
+    const counts = new Map<string, number>();
+    values.forEach((value) => value && counts.set(value, (counts.get(value) ?? 0) + 1));
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, size);
+  };
+  return { genres: top(entries.flatMap(([, genres]) => genres)), countries: top(entries.map(([, , country]) => country)) };
+}
+
 /** Looks up genres and countries by Spotify artist id (mapped to their name), remembering every answer. */
 export function createGenreLookup(fetcher: typeof fetch, gapMs = 1100, store?: GenreStore): GenreLookup {
   // Entries saved before countries were kept are looked up again.

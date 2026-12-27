@@ -132,9 +132,9 @@ async function syncOne(
   if (written) playlists.set(targetId, { ...written, total: desired.length });
   hooks.patch(list.id, { lastSync: new Date().toISOString(), trackCount: desired.length, error: undefined });
   if (created) {
-    hooks.log({ playlistName: list.name, kind: 'created', message: `Playlist creada con ${desired.length} temas` });
+    hooks.log({ listId: list.id, playlistName: list.name, kind: 'created', message: `Playlist creada con ${desired.length} temas` });
   } else if (plan.strategy !== 'none') {
-    hooks.log({ playlistName: list.name, kind: 'updated', message: describe(plan, others) });
+    hooks.log({ listId: list.id, playlistName: list.name, kind: 'updated', message: describe(plan, others) });
   }
 }
 
@@ -151,7 +151,7 @@ export async function syncAll(
     } catch (error) {
       if (error instanceof SpotifyError && (error.code === 'rate_limited' || error.code === 'auth_expired' || error.code === 'invalid_client')) throw error;
       const message = error instanceof Error ? error.message : String(error);
-      if (message !== list.error) hooks.log({ playlistName: list.name, kind: 'error', message });
+      if (message !== list.error) hooks.log({ listId: list.id, playlistName: list.name, kind: 'error', message });
       hooks.patch(list.id, { error: message });
     }
   }

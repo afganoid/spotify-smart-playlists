@@ -37,7 +37,7 @@ export function HeaderMenu(props: Props) {
   if (!github && !props.account && !getStaticClientId() && !getStaticRefreshToken(props.session) && !getGithubConfig()) return null;
 
   return (
-    <div className="relative ml-auto" ref={root}>
+    <div className="relative" ref={root}>
       <button
         className="btn"
         type="button"
@@ -120,25 +120,25 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
   return (
     <div
       id="header-menu"
-      className="absolute right-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-sm shadow-2xl"
+      className="absolute right-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-panel p-2 text-sm shadow-2xl"
     >
       {account && (
         <>
-          <button className="btn" type="button" onClick={account.onViewDemo} disabled={account.disconnecting}>
+          <button className="menu-item" type="button" onClick={account.onViewDemo} disabled={account.disconnecting}>
             Ver demo
           </button>
-          <button className="btn" type="button" onClick={account.onDisconnect} disabled={account.disconnecting}>
+          <button className="menu-item" type="button" onClick={account.onDisconnect} disabled={account.disconnecting}>
             Desconectar
           </button>
         </>
       )}
       {(clientId || hasToken || configured) && (
         <details>
-          <summary className="cursor-pointer select-none px-1 py-1 text-neutral-400 hover:text-neutral-200">Avanzado</summary>
-          <div className="mt-2 flex flex-col gap-2">
+          <summary className="cursor-pointer select-none rounded-md px-3 py-2 text-neutral-400 hover:bg-raised hover:text-neutral-200">Avanzado</summary>
+          <div className="flex flex-col">
           {clientId && (
             <button
-              className="btn"
+              className="menu-item"
               type="button"
               onClick={() => void copy(getStaticClientId(), 'Client ID copiado.', 'No hay un Client ID guardado.')}
             >
@@ -148,7 +148,7 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
           {hasToken && (
             <>
               <button
-                className="btn"
+                className="menu-item"
                 type="button"
                 onClick={() => void copy(
                   getStaticRefreshToken(session),
@@ -158,8 +158,8 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
               >
                 Copiar token de renovación
               </button>
-              <button className="btn" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
-              <button className="btn" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
+              <button className="menu-item" type="button" onClick={download} disabled={busy}>Exportar reglas</button>
+              <button className="menu-item" type="button" onClick={() => picker.current?.click()} disabled={busy}>Importar reglas</button>
               <input
                 ref={picker}
                 type="file"
@@ -173,15 +173,15 @@ export function MenuItems({ session, busy, onRulesChanged, onGithub, account, no
             </>
           )}
           {(hasToken || configured) && (
-            <button className="btn" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
+            <button className="menu-item" type="button" onClick={onGithub}>Guardar reglas en GitHub</button>
           )}
           {configured && github.message && (
-            <div className={github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}>{github.message}</div>
+            <div className={`px-3 py-1 ${github.kind === 'error' ? 'text-red-300' : 'text-neutral-400'}`}>{github.message}</div>
           )}
           </div>
         </details>
       )}
-      <div role="status" className="empty:hidden">{notice}</div>
+      <div role="status" className="px-3 py-2 empty:hidden">{notice}</div>
     </div>
   );
 }

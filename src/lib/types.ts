@@ -102,12 +102,15 @@ export interface PlaylistInfo {
   total: number;
   snapshotId?: string;
   ownerId?: string;
+  imageUrl?: string;
 }
 
 export interface LogEntry {
   id: string;
   at: string;
   playlistName: string;
+  /** The smart playlist it is about. */
+  listId?: string;
   kind: 'created' | 'updated' | 'error';
   message: string;
 }
@@ -138,6 +141,8 @@ export interface MusicProvider {
   createPlaylist(name: string): Promise<PlaylistInfo>;
   renamePlaylist(id: string, name: string): Promise<void>;
   writePlaylist(id: string, plan: WritePlan, desired: Track[]): Promise<void>;
+  /** Takes it out of the user's library, which is how Spotify deletes a playlist. */
+  deletePlaylist?(id: string): Promise<void>;
   artistImage?(artistId: string): Promise<string | undefined>;
   /** `jpeg` is the image in Base64, without the data URL prefix. */
   uploadCover?(id: string, jpeg: string): Promise<void>;
