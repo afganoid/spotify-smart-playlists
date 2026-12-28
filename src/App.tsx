@@ -619,66 +619,71 @@ export default function App({ loginError }: { loginError: Error | null }) {
 
   const sourceName = (id: string) => playlists.find((p) => p.id === id)?.name ?? '…';
 
-  // Stacked, the lists' buttons stick right under the header, whose height varies.
-  const trackHeader = useCallback((header: HTMLElement) => {
-    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`));
-    observer.observe(header, { box: 'border-box' });
+  // Stacked, the lists' buttons stick right under the header's first row.
+  const trackHeader = useCallback((row: HTMLDivElement) => {
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${row.offsetHeight}px`));
+    observer.observe(row, { box: 'border-box' });
     return () => observer.disconnect();
   }, []);
 
   // Side by side, only the columns scroll; `relative` keeps their positioned content from stretching the page.
   return (
     <div className="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden">
-      <header ref={trackHeader} className="max-lg:sticky max-lg:top-0 max-lg:z-[25] flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3 max-lg:gap-x-2 max-[21rem]:gap-x-1 max-[21rem]:px-3">
-        <h1 className="text-lg font-bold tracking-tight max-lg:mr-auto">
-          <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
-            <Logo />
-          </button>
-        </h1>
-        <div
-          className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto font-mono text-xs text-emerald-200/80 shadow-inner max-lg:order-4 max-lg:basis-full max-sm:[overflow-wrap:anywhere]"
-          role="status"
-        >
-          <div>{mode === 'demo' ? t.app.demoMode : sessionError ? t.app.sessionExpired : user ? `SPOTIFY · ${user.name}` : t.app.connecting}</div>
-          <div>{syncPaused ? t.app.syncPaused : busy ? t.app.syncing : mode === 'spotify'
-            ? `${lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ` : ''}${isStaticMode() ? t.app.localSync : t.app.serverSync}`
-            : lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ${t.app.every30s}` : t.app.notSynced}</div>
-        </div>
-        <button className="btn relative max-lg:order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title={t.app.syncNow} onClick={() => void sync(true)} disabled={busy || syncPaused}>
-          <span aria-hidden="true" className="max-lg:hidden">⟳</span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M19 2v4h-4M5 22v-4h4" />
-          </svg>{' '}
-          <span className="max-lg:sr-only">{t.app.syncNow}</span>
-        </button>
-        {mode === 'demo' && (
-          <>
-            <button className="btn-primary max-lg:order-5 max-sm:px-3" onClick={() => (hasSession() ? switchMode('spotify') : void reconnect())}>
-              {t.app.connectSpotify}
+      {/* Stacked, the first row stays put while the status below it scrolls away. */}
+      <header className="max-lg:contents flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3">
+        <div ref={trackHeader} className="max-lg:sticky max-lg:top-0 max-lg:z-[25] flex items-center gap-2 bg-raised px-4 py-3 max-[21rem]:gap-x-1 max-[21rem]:px-3 lg:contents">
+          <h1 className="text-lg font-bold tracking-tight max-lg:mr-auto">
+            <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
+              <Logo />
             </button>
-            {!hasSession() && preferredClientId() && (
-              <button className="text-xs text-neutral-400 underline max-lg:order-5" onClick={() => setConnecting(true)}>
-                {t.app.otherClientId}
+          </h1>
+          <button className="btn relative order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title={t.app.syncNow} onClick={() => void sync(true)} disabled={busy || syncPaused}>
+            <span aria-hidden="true" className="max-lg:hidden">⟳</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M19 2v4h-4M5 22v-4h4" />
+            </svg>{' '}
+            <span className="max-lg:sr-only">{t.app.syncNow}</span>
+          </button>
+          {/* Stacked, these join the header's row so that sync can sit beside the menu. */}
+          <div className="flex items-center gap-2 lg:order-4 max-lg:contents">
+            <div className="flex gap-2 max-lg:order-1">
+              <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
+              <ActivityButton className="max-lg:hidden" open={activity} onClick={() => showActivity(!activity)} />
+              <ActivityButton className="lg:hidden" open={drawer} onClick={() => setDrawer(!drawer)} />
+            </div>
+            <div className="max-lg:order-3">
+              <HeaderMenu
+                key={session}
+                session={session}
+                busy={busy}
+                onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
+                account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-gradient-to-b from-raised to-panel px-4 pb-3 max-[21rem]:px-3 lg:contents">
+          <div
+            className="min-w-60 rounded-lg border border-line bg-[#0f1612] px-3 py-1 text-left sm:mr-auto lg:order-1 font-mono text-xs text-emerald-200/80 shadow-inner max-lg:basis-full max-sm:[overflow-wrap:anywhere]"
+            role="status"
+          >
+            <div>{mode === 'demo' ? t.app.demoMode : sessionError ? t.app.sessionExpired : user ? `SPOTIFY · ${user.name}` : t.app.connecting}</div>
+            <div>{syncPaused ? t.app.syncPaused : busy ? t.app.syncing : mode === 'spotify'
+              ? `${lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ` : ''}${isStaticMode() ? t.app.localSync : t.app.serverSync}`
+              : lastRun ? `${t.app.syncedAt(lastRun.toLocaleTimeString(lang))} · ${t.app.every30s}` : t.app.notSynced}</div>
+          </div>
+          {mode === 'demo' && (
+            <>
+              <button className="btn-primary lg:order-3 max-sm:px-3" onClick={() => (hasSession() ? switchMode('spotify') : void reconnect())}>
+                {t.app.connectSpotify}
               </button>
-            )}
-          </>
-        )}
-        {/* Stacked, these join the header's row so that sync can sit beside the menu. */}
-        <div className="flex items-center gap-2 max-lg:contents">
-          <div className="flex gap-2 max-lg:order-1">
-            <HomeButton active={!editing && home} onClick={() => open({ kind: 'home' })} />
-            <ActivityButton className="max-lg:hidden" open={activity} onClick={() => showActivity(!activity)} />
-            <ActivityButton className="lg:hidden" open={drawer} onClick={() => setDrawer(!drawer)} />
-          </div>
-          <div className="max-lg:order-3">
-            <HeaderMenu
-              key={session}
-              session={session}
-              busy={busy}
-              onRulesChanged={() => mode === 'spotify' && void latestSync.current(false, true)}
-              account={mode === 'spotify' ? { disconnecting, onViewDemo: viewDemo, onDisconnect: () => void disconnectSpotify() } : undefined}
-            />
-          </div>
+              {!hasSession() && preferredClientId() && (
+                <button className="text-xs text-neutral-400 underline lg:order-3" onClick={() => setConnecting(true)}>
+                  {t.app.otherClientId}
+                </button>
+              )}
+            </>
+          )}
         </div>
       </header>
 
