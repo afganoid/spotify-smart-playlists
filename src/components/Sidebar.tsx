@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import type { PlaylistInfo, SmartPlaylist } from '../lib/types';
 import { LIKED_ID } from '../lib/types';
 import { lang, t } from '../lib/i18n';
+import { normalize } from '../lib/rules';
 
 export type Selection = { kind: 'source' | 'smart'; id: string } | { kind: 'home' };
 
@@ -23,7 +24,14 @@ export function sortLists<T extends { name: string }>(lists: T[], order: Order, 
   });
 }
 
+/** Ignores case and accents. */
+export function filterLists<T extends { name: string }>(lists: T[], query: string) {
+  const needle = normalize(query);
+  return needle ? lists.filter((list) => normalize(list.name).includes(needle)) : lists;
+}
+
 interface Props {
+  initialQuery?: string;
   sources: PlaylistInfo[];
   smart: SmartPlaylist[];
   selection: Selection | null;
@@ -34,10 +42,16 @@ interface Props {
   onDelete?(selection: { kind: 'source' | 'smart'; id: string }): void;
 }
 
-export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete }: Props) {
+export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew, onDelete, initialQuery = '' }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [smartOrder, setSmartOrder] = useState<Order>('original');
   const [sourceOrder, setSourceOrder] = useState<Order>('original');
+  const [query, setQuery] = useState(initialQuery);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const clearSearch = () => {
+    setQuery('');
+    searchInput.current?.focus();
+  };
   const listsId = useId();
   const toggleButton = useRef<HTMLButtonElement>(null);
   const choose = (action: () => void) => {
@@ -51,7 +65,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
   const item = (kind: 'source' | 'smart', id: string, icon: string, name: string, count?: number, failed?: boolean) => (
     <li key={id} className="group relative flex items-center gap-1">
       <button
-        className={`flex min-w-0 flex-1 scroll-mt-24 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm max-lg:min-h-11 ${
+        className={`flex min-w-0 flex-1 scroll-mt-24 lg:scroll-mt-32 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm max-lg:min-h-11 ${
           selection?.kind === kind && selection.id === id ? 'bg-accent/20 text-white' : 'group-hover:bg-raised'
         }`}
         onClick={() => choose(() => onSelect({ kind, id }))}
@@ -88,7 +102,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
     </li>
   );
   const section = (title: string, order: Order, setOrder: (order: Order) => void) => (
-    <div className="sticky top-0 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 lg:top-12">
+    <div className="sticky top-0 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 lg:top-23">
       <h2 className="min-w-0 flex-1 px-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
       <span className="relative flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs text-neutral-400 hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent max-lg:h-11 max-lg:min-w-11">
         <span aria-hidden="true">{ORDERS[order][0]}</span>
@@ -107,6 +121,10 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
   // Liked songs stay on top whatever the order.
   const liked = sources.filter((p) => p.id === LIKED_ID);
   const others = sources.filter((p) => p.id !== LIKED_ID);
+  const smartShown = filterLists(sortLists(smart, smartOrder, (s) => s.trackCount), query);
+  const sourcesShown = filterLists([...liked, ...sortLists(others, sourceOrder, (p) => p.total)], query);
+  // While searching, a section with nothing to show goes away whole.
+  const searching = Boolean(normalize(query));
 
   return (
     <nav className="relative shrink-0 overflow-y-auto max-lg:overflow-visible border-b border-line bg-panel p-3 lg:w-64 lg:border-r lg:border-b-0">
@@ -119,19 +137,51 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
         </button>
       </div>
       <div id={listsId} className={`space-y-5 max-lg:pt-3 ${expanded ? '' : 'max-lg:hidden'}`}>
-        <div className="sticky -top-3 z-10 -mx-3 -mt-3 flex h-15 items-center bg-panel px-3 max-lg:hidden">
-          <button className="btn-primary w-full" onClick={() => choose(onNew)} disabled={!canCreate}>
-            {t.sidebar.newList}
-          </button>
+        <div className="sticky -top-3 z-10 -mx-3 -mt-3 !mb-0 flex h-15 items-center bg-panel px-3 max-lg:hidden">
+            <button className="btn-primary w-full" onClick={() => choose(onNew)} disabled={!canCreate}>
+              {t.sidebar.newList}
+            </button>
         </div>
-        <div className="!mt-0">
-          {section(t.sidebar.smart, smartOrder, setSmartOrder)}
-          <ul>{sortLists(smart, smartOrder, (s) => s.trackCount).map((s) => item('smart', s.id, '⚙', s.name, s.trackCount, Boolean(s.error)))}</ul>
+        <div className="z-10 -mx-3 !mb-1 bg-panel px-3 lg:sticky lg:top-12 lg:h-11">
+          <div className="relative">
+            <input
+              ref={searchInput}
+              type="text"
+              className="field w-full pr-9 max-lg:min-h-11"
+              aria-label={t.sidebar.search}
+              placeholder={t.sidebar.search}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            />
+            {query && (
+              <button
+                type="button"
+                className="absolute top-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-neutral-400 hover:text-white max-lg:h-11 max-lg:w-11"
+                aria-label={t.sidebar.clearSearch}
+                title={t.sidebar.clearSearch}
+                onClick={clearSearch}
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </div>
         </div>
-        <div>
-          {section(t.sidebar.sources, sourceOrder, setSourceOrder)}
-          <ul>{[...liked, ...sortLists(others, sourceOrder, (p) => p.total)].map((p) => item('source', p.id, p.id === LIKED_ID ? '★' : '♪', p.name, p.total))}</ul>
-        </div>
+        {searching && !smartShown.length && !sourcesShown.length && (
+          <p role="status" className="px-2 py-2 text-sm text-neutral-500">{t.sidebar.noMatches}</p>
+        )}
+        {(!searching || smartShown.length > 0) && (
+          <div className="!mt-0 max-lg:!mt-3">
+            {section(t.sidebar.smart, smartOrder, setSmartOrder)}
+            <ul>{smartShown.map((s) => item('smart', s.id, '⚙', s.name, s.trackCount, Boolean(s.error)))}</ul>
+          </div>
+        )}
+        {(!searching || sourcesShown.length > 0) && (
+          <div>
+            {section(t.sidebar.sources, sourceOrder, setSourceOrder)}
+            <ul>{sourcesShown.map((p) => item('source', p.id, p.id === LIKED_ID ? '★' : '♪', p.name, p.total))}</ul>
+          </div>
+        )}
       </div>
     </nav>
   );
