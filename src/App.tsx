@@ -619,10 +619,17 @@ export default function App({ loginError }: { loginError: Error | null }) {
 
   const sourceName = (id: string) => playlists.find((p) => p.id === id)?.name ?? '…';
 
+  // Stacked, the lists' buttons stick right under the header, whose height varies.
+  const trackHeader = useCallback((header: HTMLElement) => {
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`));
+    observer.observe(header, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, []);
+
   // Side by side, only the columns scroll; `relative` keeps their positioned content from stretching the page.
   return (
     <div className="flex min-h-screen flex-col lg:relative lg:h-dvh lg:min-h-0 lg:overflow-hidden">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3 max-lg:gap-x-2 max-[21rem]:gap-x-1 max-[21rem]:px-3">
+      <header ref={trackHeader} className="max-lg:sticky max-lg:top-0 max-lg:z-[25] flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-b from-raised to-panel px-4 py-3 max-lg:gap-x-2 max-[21rem]:gap-x-1 max-[21rem]:px-3">
         <h1 className="text-lg font-bold tracking-tight max-lg:mr-auto">
           <button type="button" className="flex cursor-pointer items-center gap-2 text-left" title={t.app.goHome} onClick={() => open({ kind: 'home' })}>
             <Logo />

@@ -9,7 +9,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose(): 
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-10 max-lg:z-[28] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
