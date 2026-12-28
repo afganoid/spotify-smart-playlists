@@ -6,7 +6,7 @@ import { createSpotifyProvider } from '../lib/spotify';
 import { LIKED_ID, type LogEntry, type PlaylistInfo, type SmartPlaylist } from '../lib/types';
 import { Home, homeCards } from './Home';
 import { HomeButton } from './HomeButton';
-import { Sidebar, sortLists } from './Sidebar';
+import { filterLists, Sidebar, sortLists } from './Sidebar';
 import { SyncLog } from './SyncLog';
 
 const rule: SmartPlaylist = {
@@ -71,6 +71,38 @@ describe('sidebar', () => {
     expect(html).toMatch(/<div class="flex gap-2 lg:hidden"><button[^>]*>Listas [^]*?<\/button><button class="btn-primary flex-1">\+ Nueva<\/button><\/div>/);
     expect(html).toMatch(/class="sticky [^"]*max-lg:hidden"><button[^>]*>\+ Nueva/);
     expect(html).not.toContain('href="#activity"');
+  });
+
+  const search = (initialQuery: string) => renderToStaticMarkup(
+    <Sidebar smart={[rule]} sources={sources} selection={null} canCreate onSelect={() => {}} onNew={() => {}} initialQuery={initialQuery} />,
+  );
+
+  it('matches names ignoring case and accents', () => {
+    const lists = [{ name: 'Canción Animal' }, { name: 'METAL' }, { name: 'Pop' }];
+    expect(filterLists(lists, 'cancion')).toEqual([lists[0]]);
+    expect(filterLists(lists, ' MÉTAL ')).toEqual([lists[1]]);
+    expect(filterLists(lists, '  ')).toBe(lists);
+  });
+
+  it('searches both sections, with a button to clear the text', () => {
+    const all = search('');
+    expect(all).toContain('aria-label="Buscar playlist"');
+    expect(all).not.toContain('Borrar búsqueda');
+    const found = search('mét');
+    expect(found).toContain('>Metal</span>');
+    expect(found).not.toContain('>Lista A</span>');
+    expect(found).not.toContain('>Canciones que te gustan</span>');
+    expect(found).toContain('aria-label="Borrar búsqueda"');
+    expect(found).not.toContain('>Listas origen</h2>');
+    expect(found).not.toContain('Ninguna playlist coincide');
+    expect(search('lista')).toContain('>Lista A</span>');
+    expect(search('lista')).not.toContain('>Metal</span>');
+  });
+
+  it('says when nothing matches', () => {
+    const html = search('zzz');
+    expect(html).toContain('Ninguna playlist coincide');
+    expect(html).not.toContain('<li');
   });
 
   it('puts the trash can over the count, which hides on hover', () => {

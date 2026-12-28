@@ -44,7 +44,8 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
 - En GitHub Pages no hay servidor: la app sincroniza al abrirse, cada 5 minutos mientras sigue abierta y con
   **Sincronizar ahora**.
 - El modo demo sigue guardando los datos en el navegador y se sincroniza cada 30 s mientras la app está abierta.
-- La app abre en «Inicio» (ícono de casa, junto a ☰). Cada sección de la barra izquierda se ordena por nombre o por
+- La app abre en «Inicio» (ícono de casa, junto a ☰). El buscador de la barra izquierda filtra las playlists por nombre mientras
+  escribís. Cada sección de la barra izquierda se ordena por nombre o por
   cantidad de temas con ⇅. El tacho que aparece al pasar por encima de una playlist la borra (pide confirmación): la saca
   de tu biblioteca de Spotify y elimina sus reglas. «Canciones que te gustan» no se puede borrar.
 - Las playlists inteligentes son espejo de sus reglas: los cambios hechos a mano en Spotify se sobrescriben.
