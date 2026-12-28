@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
+import { googleImagesUrl, pastedImage, pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
 import { PhotoResults } from './PhotoResults';
 import type { MusicProvider, Track } from '../lib/types';
 import { t } from '../lib/i18n';
@@ -101,6 +101,8 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
     }
   }, [query, suggestion, keys]);
 
+  const googleQuery = (query ?? suggestion).trim() || title.trim();
+
   const setKey = (source: keyof PhotoKeys, value: string) => {
     const next = { ...keys, [source]: value };
     writePhotoKeys(next);
@@ -118,6 +120,18 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
       setWorking(false);
     }
   };
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const file = pastedImage(e.clipboardData);
+      if (!file) return;
+      e.preventDefault();
+      setMode('upload');
+      void choose(file);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   return (
     <fieldset className="flex flex-wrap items-start gap-4 rounded-xl border border-line bg-panel p-4 max-sm:p-3">
@@ -153,7 +167,13 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
               <button type="button" className="btn" disabled={searching || !(query ?? suggestion).trim()} onClick={() => void search()}>
                 {searching ? t.cover.searching : t.cover.search}
               </button>
+              {googleQuery && (
+                <a className="btn" href={googleImagesUrl(googleQuery)} target="_blank" rel="noopener noreferrer">
+                  {t.cover.google}
+                </a>
+              )}
             </div>
+            <p className="text-xs text-neutral-500">{t.cover.googleNote}</p>
             {found && <PhotoResults {...found} keys={keys} selected={photo?.url} onSelect={(p) => (setPhoto(p), setError(''))} />}
             <p className="text-xs text-neutral-500">
               {t.cover.licence}{' '}
@@ -200,6 +220,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
             <button type="button" className="btn" onClick={() => (setUpload(undefined), setMode('auto'))}>
               {t.cover.backToAuto}
             </button>
+            <p className="basis-full text-xs text-neutral-500">{t.cover.pasteNote}</p>
           </div>
         )}
         {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
