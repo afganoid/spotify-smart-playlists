@@ -112,11 +112,18 @@ describe('stacked header', () => {
   it('joins the logo\'s row with sync, as an icon, next to the menu', async () => {
     browser(['en-US']);
     const html = await renderApp();
-    expect(html).toMatch(/<button class="btn relative max-lg:order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title="Sync now"><span aria-hidden="true" class="max-lg:hidden">⟳<\/span><svg aria-hidden="true"[^>]*class="size-6 lg:hidden"[^>]*><path[^>]*><\/path><\/svg> <span class="max-lg:sr-only">Sync now</);
-    expect(html).toContain('<div class="flex items-center gap-2 max-lg:contents">');
+    expect(html).toMatch(/<button class="btn relative order-2 max-lg:w-11 max-lg:border-accent max-lg:px-0 max-lg:text-accent" title="Sync now"><span aria-hidden="true" class="max-lg:hidden">⟳<\/span><svg aria-hidden="true"[^>]*class="size-6 lg:hidden"[^>]*><path[^>]*><\/path><\/svg> <span class="max-lg:sr-only">Sync now</);
+    expect(html).toContain('<div class="flex items-center gap-2 lg:order-4 max-lg:contents">');
     expect(html).toContain('<div class="max-lg:order-3">');
     expect(html).toMatch(/class="btn max-lg:hidden [^"]*" aria-label="Home"/);
-    expect(html).toMatch(/max-lg:order-4 max-lg:basis-full[^"]*" role="status"/);
+    expect(html).toMatch(/max-lg:basis-full[^"]*" role="status"/);
+  });
+
+  it('keeps only the first row stuck, leaving the status to scroll away', async () => {
+    browser(['en-US']);
+    const html = await renderApp();
+    expect(html).toMatch(/<header class="max-lg:contents [^"]*"><div class="max-lg:sticky max-lg:top-0 [^"]*lg:contents">/);
+    expect(html.indexOf('role="status"')).toBeGreaterThan(html.indexOf('class="max-lg:order-3"'));
   });
 });
 
