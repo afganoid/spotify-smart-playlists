@@ -6,7 +6,6 @@ import { t } from './i18n';
 export const COVER_SIZE = 640;
 /** Spotify's limit applies to the Base64 body it receives. */
 export const MAX_COVER_BYTES = 256 * 1024;
-const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const OPENVERSE = 'https://api.openverse.org/v1/images/';
 const ITUNES = 'https://itunes.apple.com/search';
 const UNSPLASH = 'https://api.unsplash.com/search/photos';
@@ -30,7 +29,6 @@ export interface Cover {
 export const SOURCES = {
   openverse: 'Openverse',
   itunes: t.cover.itunes,
-  commons: 'Wikimedia',
   unsplash: 'Unsplash',
   pexels: 'Pexels',
 } as const;
@@ -61,7 +59,7 @@ export const writePhotoKeys = (keys: PhotoKeys) => save('photoKeys', keys);
 
 /** The sources a search asks, in the order their results take turns. */
 export const activeSources = (keys: PhotoKeys): Source[] => [
-  'openverse', 'itunes', 'commons',
+  'openverse', 'itunes',
   ...(keys.unsplash?.trim() ? ['unsplash' as const] : []),
   ...(keys.pexels?.trim() ? ['pexels' as const] : []),
 ];
@@ -143,8 +141,7 @@ async function getJson(fetcher: Fetcher, url: string, authorization?: string): P
     ...(authorization && { headers: { Authorization: authorization } }),
   });
   const data = await response.json();
-  // Wikimedia reports a busy search as an error inside a 200.
-  if (!response.ok || !data || data.error) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok || !data) throw new Error(`HTTP ${response.status}`);
   return data;
 }
 
@@ -169,36 +166,6 @@ const SEARCHES: Record<Source, (query: string, keys: PhotoKeys, fetcher: Fetcher
       page: r.collectionViewUrl,
       by: joined(r.artistName, r.copyright),
     }] : []));
-  },
-  async commons(query, _keys, fetcher) {
-    const params = new URLSearchParams({
-      action: 'query',
-      generator: 'search',
-      gsrsearch: `${query} filetype:bitmap`,
-      gsrnamespace: '6',
-      gsrlimit: String(RESULTS_PER_SOURCE),
-      prop: 'imageinfo',
-      iiprop: 'url|mime|extmetadata',
-      iiextmetadatafilter: 'Artist|LicenseShortName',
-      iiurlwidth: String(COVER_SIZE),
-      format: 'json',
-      origin: '*',
-    });
-    const data = await getJson(fetcher, `${COMMONS}?${params}`);
-    return Object.values<any>(data.query?.pages ?? {})
-      .sort((a, b) => a.index - b.index)
-      .flatMap((page) => {
-        const info = page.imageinfo?.[0];
-        if (!info?.thumburl || !['image/jpeg', 'image/png'].includes(info.mime)) return [];
-        const { Artist, LicenseShortName } = info.extmetadata ?? {};
-        return [{
-          url: info.thumburl,
-          title: page.title.replace(/^File:|\.\w+$/g, ''),
-          page: info.descriptionurl,
-          // The author comes as HTML.
-          by: joined(Artist?.value.replace(/<[^>]*>/g, '').trim(), LicenseShortName?.value),
-        }];
-      });
   },
   async unsplash(query, keys, fetcher) {
     const params = new URLSearchParams({ query, per_page: String(RESULTS_PER_SOURCE), content_filter: 'high' });
@@ -236,6 +203,12 @@ export async function searchPhotos(query: string, keys: PhotoKeys = {}, fetcher:
   const photos = Array.from({ length: turns }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
   return { photos, failed };
 }
+
+export const googleImagesUrl = (query: string) => `https://www.google.com/search?${new URLSearchParams({ tbm: 'isch', q: query })}`;
+
+/** The image on the clipboard, if what was pasted has one. */
+export const pastedImage = (data: Pick<DataTransfer, 'files'> | null) =>
+  Array.from(data?.files ?? []).find((file) => file.type.startsWith('image/'));
 
 /** The requested page, or the last one when there are fewer. */
 export function pageOf<T>(items: T[], page: number) {

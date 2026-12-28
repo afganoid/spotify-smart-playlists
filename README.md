@@ -71,8 +71,10 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
   y se sube a Spotify cuando la playlist ya existe, con la app abierta. Pide el permiso `ugc-image-upload`: una sesión
   anterior tiene que desconectar y volver a conectar. La miniatura queda guardada solo en ese navegador.
 - La portada automática no se regenera cuando cambian los temas: vuelve a guardar la playlist para actualizarla.
-- Buscar foto envía el texto buscado a Openverse, iTunes y Wikimedia Commons, y a Unsplash o Pexels si pegás tu clave
+- Buscar foto envía el texto buscado a Openverse e iTunes, y a Unsplash o Pexels si pegás tu clave
   (queda solo en el navegador). Revisa la licencia de cada imagen antes de compartirla; las tapas de iTunes tienen derechos.
+- «Buscar en Google Imágenes» abre Google en otra pestaña. Cualquier imagen copiada («Copiar imagen») se puede pegar
+  en el editor con Ctrl+V / Cmd+V para usarla de portada.
 - No se copian archivos locales ni episodios.
 
 ## Publicación

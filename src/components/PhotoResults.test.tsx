@@ -12,7 +12,7 @@ describe('photo results', () => {
     expect(html.match(/<img /g)).toHaveLength(4);
     expect(html).toContain('Página 1 de 5');
     expect(html).toMatch(/disabled="">Anterior/);
-    for (const label of ['Todas', 'Openverse', 'iTunes / Tapas', 'Wikimedia', 'No respondió']) expect(html).toContain(label);
+    for (const label of ['Todas', 'Openverse', 'iTunes / Tapas', 'No respondió']) expect(html).toContain(label);
     expect(html).not.toContain('Unsplash');
   });
 
