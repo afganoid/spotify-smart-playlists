@@ -216,6 +216,8 @@ export const es: Messages = {
     source: 'Lista origen',
     sourceN: (n) => `Lista origen ${n}`,
     chooseList: 'Elige una lista',
+    showLists: 'Ver las listas',
+    noMatches: 'Ninguna lista coincide',
     removeSource: (label) => `Quitar ${label.toLowerCase()}`,
     addSource: '+ Agregar lista origen',
     target: 'Destino',

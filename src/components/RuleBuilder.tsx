@@ -8,6 +8,7 @@ import { countryName } from '../lib/countries';
 import { readsFrom, readSources } from '../lib/sync';
 import { MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
 import { CoverPicker, type CoverChoice } from './CoverPicker';
+import { PlaylistCombobox } from './PlaylistCombobox';
 import { newRule, RuleList } from './RuleList';
 import { TrackTable } from './TrackTable';
 import { t } from '../lib/i18n';
@@ -162,21 +163,13 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
               const label = index ? t.builder.sourceN(index + 1) : t.builder.source;
               return (
                 <div key={index} className="flex items-end gap-2">
-                  <label className="flex min-w-0 flex-1 flex-col gap-1">
-                    {label}
-                    <select className="field w-full" value={id} onChange={(e) => changeSources(ids.map((old, i) => (i === index ? e.target.value : old)))}>
-                      {!allowed.some((s) => s.id === id) && (
-                        <option value={id} disabled>
-                          {t.builder.chooseList}
-                        </option>
-                      )}
-                      {allowed.map((s) => (
-                        <option key={s.id} value={s.id} disabled={s.id !== id && ids.includes(s.id)}>
-                          {s.name} ({s.total})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <PlaylistCombobox
+                    label={label}
+                    value={id}
+                    options={allowed}
+                    disabled={ids.filter((other) => other !== id)}
+                    onChange={(next) => changeSources(ids.map((old, i) => (i === index ? next : old)))}
+                  />
                   {index > 0 && (
                     <button type="button" className="btn" aria-label={t.builder.removeSource(label)} onClick={() => changeSources(ids.filter((_, i) => i !== index))}>
                       −

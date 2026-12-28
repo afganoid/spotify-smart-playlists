@@ -21,7 +21,7 @@ const render = (sourceId: string, patch: Partial<SmartPlaylist> = {}) =>
 
 describe('RuleBuilder source', () => {
   it('asks for a new source when the saved one disappeared, even with a single option left', () => {
-    expect(render('gone')).toMatch(/<option value="gone" disabled="" selected="">Elige una lista/);
+    expect(render('gone')).toMatch(/role="combobox"[^>]*aria-invalid="true"[^>]*placeholder="Elige una lista"[^>]*value=""/);
     expect(render('gone')).toContain('Elige una lista origen para guardarla.');
   });
 
@@ -72,7 +72,8 @@ describe('RuleBuilder several sources', () => {
     );
 
   it('starts with one selector and offers adding another', () => {
-    expect(html().match(/<option value="a"/g)).toHaveLength(1);
+    expect(html().match(/role="combobox"/g)).toHaveLength(1);
+    expect(html()).toContain('value="Lista a (1)"');
     expect(html()).toContain('+ Agregar lista origen');
     expect(html()).not.toContain('Quitar lista origen');
     expect(html(undefined, sources.slice(0, 1))).not.toContain('+ Agregar lista origen');
@@ -83,14 +84,16 @@ describe('RuleBuilder several sources', () => {
     expect(full).not.toContain('+ Agregar lista origen');
     expect(full).toContain('aria-label="Quitar lista origen 2"');
     expect(full).toContain('aria-label="Quitar lista origen 3"');
-    expect(full).toContain('<option value="b" disabled="">');
-    expect(full).toContain('<option value="b" selected="">');
-    expect(full).not.toContain('<option value="d" disabled="">');
+    // Each selector offers its own list and not the ones taken by the other two.
+    const off = (id: string) => full.match(new RegExp(`data-value="${id}" aria-selected="false" aria-disabled="true"`, 'g'));
+    expect(off('b')).toHaveLength(2);
+    expect(full.match(/data-value="b" aria-selected="true" class/g)).toHaveLength(1);
+    expect(off('d')).toBeNull();
   });
 
   it('asks for a new list when an extra one disappeared', () => {
     const missing = html(['gone']);
-    expect(missing).toContain('<option value="gone" disabled="" selected="">Elige una lista');
+    expect(missing).toMatch(/aria-invalid="true"[^>]*placeholder="Elige una lista"[^>]*value=""/);
     expect(missing).toContain('Elige una lista origen para guardarla.');
   });
 });
@@ -119,10 +122,10 @@ describe('RuleBuilder on an existing playlist', () => {
     expect(page).toMatch(/<input type="checkbox"[^>]*checked=""/);
     expect(page).toContain('Mantener los temas que ya tiene (solo agregar nuevos)');
     expect(page).toMatch(/aria-pressed="true"[^>]*>Portada actual/);
-    const source = /Lista origen<select[^>]*>(.*?)<\/select>/.exec(page)![1];
-    expect(source).toContain('value="liked"');
-    expect(source).not.toContain('value="mine"');
-    expect(source).not.toContain('value="fed"');
+    const source = /<ul[^>]*role="listbox" aria-label="Lista origen"[^>]*>(.*?)<\/ul>/.exec(page)![1];
+    expect(source).toContain('data-value="liked"');
+    expect(source).not.toContain('data-value="mine"');
+    expect(source).not.toContain('data-value="fed"');
   });
 
   it('creates a new playlist unless a target is picked, and lets smart lists be sources', () => {
@@ -130,7 +133,7 @@ describe('RuleBuilder on an existing playlist', () => {
     expect(page).toContain('Crear una playlist nueva');
     expect(page).not.toContain('Mantener los temas');
     expect(page).not.toContain('Portada actual');
-    expect(/Lista origen<select[^>]*>(.*?)<\/select>/.exec(page)![1]).toContain('value="fed"');
+    expect(/<ul[^>]*role="listbox" aria-label="Lista origen"[^>]*>(.*?)<\/ul>/.exec(page)![1]).toContain('data-value="fed"');
   });
 
   it('warns when the playlist is going to be mirrored', () => {
