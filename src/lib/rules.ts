@@ -257,6 +257,13 @@ function uniqueSongs(tracks: Track[]): Track[] {
   return [...unique.values()];
 }
 
+/** Sorts in place. Ties, and the source order, stay as they came. */
+export function sortTracks(tracks: Track[], sort: SortKey, id = '') {
+  if (sort === 'random') tracks.sort((a, b) => hash(id + a.uri) - hash(id + b.uri));
+  else if (sort !== 'source') tracks.sort(comparators[sort]);
+  return tracks;
+}
+
 export function evaluate(
   tracks: Track[],
   { id = '', match, rules, sort, limit, limitUnit }: Criteria & { id?: string },
@@ -270,7 +277,6 @@ export function evaluate(
       return match === 'all' ? rules.every(test) : rules.some(test);
     }),
   );
-  if (sort === 'random') matched.sort((a, b) => hash(id + a.uri) - hash(id + b.uri));
-  else if (sort !== 'source') matched.sort(comparators[sort]);
+  sortTracks(matched, sort, id);
   return limit && limit > 0 ? applyLimit(matched, limit, limitUnit) : matched;
 }
