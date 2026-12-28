@@ -214,6 +214,8 @@ export const en = {
     source: 'Source list',
     sourceN: (n: number) => `Source list ${n}`,
     chooseList: 'Choose a list',
+    showLists: 'Show lists',
+    noMatches: 'No matching lists',
     removeSource: (label: string) => `Remove ${label.toLowerCase()}`,
     addSource: '+ Add source list',
     target: 'Destination',
