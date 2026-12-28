@@ -1,5 +1,5 @@
 import { SpotifyError } from './errors';
-import { evaluate, isRuleComplete, songKey, uniqueTracks } from './rules';
+import { evaluate, isRuleComplete, songKey, sortTracks, uniqueTracks } from './rules';
 import { sourceIds, type LogEntry, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type Track, type WritePlan } from './types';
 import { t } from './i18n';
 
@@ -29,6 +29,16 @@ function lacking(held: Track[], tracks: Track[]) {
   const uris = new Set(held.map((t) => t.uri));
   const songs = new Set(held.map(songKey));
   return tracks.filter((t) => !uris.has(t.uri) && !songs.has(songKey(t)));
+}
+
+/**
+ * The date each track was added to a source list. The playlist's own dates can't order it: rewriting resets them,
+ * so tracks no source has keep their order, at the end.
+ */
+function datedBy(source: Track[], tracks: Track[]) {
+  const byUri = new Map(source.map((t) => [t.uri, t.addedAt]));
+  const bySong = new Map(source.map((t) => [songKey(t), t.addedAt]));
+  return tracks.map((t) => ({ ...t, addedAt: byUri.get(t.uri) ?? bySong.get(songKey(t)) }));
 }
 
 /** Whether `playlistId` is `other`, or is filled from it through any chain of rules. */
@@ -121,12 +131,31 @@ async function syncOne(
   }
 
   const append = list.keepExistingTracks && !created;
-  if (append) desired = [...held, ...lacking(held, desired)];
+  const onlyAppends = () => current.every((uri, i) => desired[i]?.uri === uri);
+  if (append) {
+    const matches = desired;
+    const combine = async () => {
+      const all = [...held, ...lacking(held, matches)];
+      // Reordering rewrites the playlist, which would drop whatever in it isn't a track.
+      if (list.sort === 'source' || others) return all;
+      const known = provider.enrich ? await provider.enrich(all, [], list.sort) : all;
+      const added = list.sort === 'addedAsc' || list.sort === 'addedDesc';
+      return sortTracks(added ? datedBy(source, known) : [...known], list.sort, list.id);
+    };
+    desired = await combine();
+    // Nor may a stale copy be written over what has been added since.
+    if (!fresh && !onlyAppends()) {
+      held = await provider.getTracks(targetId, true);
+      current = held.map((t) => t.uri);
+      others = provider.otherItems?.(targetId) ?? 0;
+      desired = await combine();
+    }
+  }
   const plan = planSync(current, desired.map((t) => t.uri));
   // Items that aren't tracks can only be removed by replacing the whole playlist.
   if (others && !append) plan.strategy = 'replace';
-  // A list that already repeats a track reads as needing a rewrite, but appending is all that is allowed.
-  if (append) plan.strategy = plan.added.length ? 'incremental' : 'none';
+  // A list that already repeats a track reads as needing a rewrite even when appending is enough.
+  if (append) plan.strategy = !onlyAppends() ? 'replace' : plan.added.length ? 'incremental' : 'none';
   if (plan.strategy !== 'none') await provider.writePlaylist(targetId, plan, desired);
 
   const written = playlists.get(targetId);

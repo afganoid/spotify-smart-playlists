@@ -224,7 +224,7 @@ export const en = {
     target: 'Destination',
     newPlaylist: 'Create a new playlist',
     keepTracks: 'Keep the tracks it already has (only add new ones)',
-    keepNote: 'Nothing is removed or reordered. Tracks that match the rules are added at the end; if you remove one by hand and it still matches, it comes back.',
+    keepNote: 'Nothing is removed: tracks that match the rules are added and, if you remove one by hand and it still matches, it comes back. With the source list order they go at the end; with any other order the whole playlist is reordered (and Spotify resets the date added), unless it has local files or episodes.',
     mirrorNote: 'Tracks that do not match the rules will be removed from the playlist.',
     nameNote: 'The name above is the one the playlist will have.',
     sortBy: 'Sort by',

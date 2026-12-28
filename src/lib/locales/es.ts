@@ -226,7 +226,7 @@ export const es: Messages = {
     target: 'Destino',
     newPlaylist: 'Crear una playlist nueva',
     keepTracks: 'Mantener los temas que ya tiene (solo agregar nuevos)',
-    keepNote: 'No se quita ni se reordena nada. Los temas que cumplan las reglas se agregan al final; si quitás uno a mano y sigue cumpliendo, vuelve.',
+    keepNote: 'No se quita nada: se agregan los temas que cumplan las reglas y, si quitás uno a mano y sigue cumpliendo, vuelve. Con el orden de la lista origen van al final; con otro orden se reordena toda la playlist (y Spotify reinicia la fecha de agregado), salvo que tenga archivos locales o episodios.',
     mirrorNote: 'Se quitarán de la playlist los temas que no cumplan las reglas.',
     nameNote: 'El nombre de arriba es el que tendrá la playlist.',
     sortBy: 'Ordenar por',

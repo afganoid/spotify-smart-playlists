@@ -50,8 +50,10 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
   de tu biblioteca de Spotify y elimina sus reglas. «Canciones que te gustan» no se puede borrar.
 - Las playlists inteligentes son espejo de sus reglas: los cambios hechos a mano en Spotify se sobrescriben.
 - También podés agregar reglas a una playlist tuya que ya existe («Agregar reglas» al abrirla, o «Destino» al crear).
-  Con «Mantener los temas que ya tiene» solo se agregan al final los que cumplan las reglas; nunca se quita ni se
-  reordena, y el límite se aplica a las coincidencias, no al total de la lista.
+  Con «Mantener los temas que ya tiene» nunca se quita ninguno. Con el orden de la lista origen solo se agregan al
+  final los que cumplan las reglas; con otro orden se reordena toda la playlist (Spotify reinicia la fecha de agregado,
+  y por fecha de agregado cuentan las de las listas origen), salvo que tenga archivos locales o episodios. El límite se
+  aplica a las coincidencias, no al total de la lista.
 - No se repiten canciones: el mismo título y artista principal cuenta una sola vez aunque venga de otro álbum o
   diga «Remastered», «Deluxe Edition», «Single Version», «Radio Edit», «Mono», etc. Las versiones en vivo, acústicas,
   demos o remixes se consideran distintas. En una lista que mantiene sus temas, los que ya estaban repetidos quedan.
