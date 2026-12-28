@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { googleImagesUrl, pastedImage, pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
+import { googleImagesUrl, pastedImage, pickArtwork, readPhotoKeys, renderCover, renderUpload, searchPhotos, textByDefault, writePhotoKeys, type Cover, type CoverMode, type Photo, type PhotoKeys } from '../lib/cover';
 import { PhotoResults } from './PhotoResults';
 import type { MusicProvider, Track } from '../lib/types';
 import { t } from '../lib/i18n';
@@ -33,7 +33,9 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
   const [auto, setAuto] = useState<string>();
   const [photo, setPhoto] = useState<Photo>();
   const [photoImage, setPhotoImage] = useState<string>();
-  const [upload, setUpload] = useState(saved?.mode === 'upload' ? saved.image : undefined);
+  const [original, setOriginal] = useState(saved?.mode === 'upload' ? saved.original ?? saved.image : undefined);
+  const [textChoice, setTextChoice] = useState<boolean>();
+  const withText = textChoice ?? textByDefault(saved, original);
   const [query, setQuery] = useState<string | null>(null);
   const [found, setFound] = useState<Awaited<ReturnType<typeof searchPhotos>>>();
   const [keys, setKeys] = useState<PhotoKeys>(readPhotoKeys);
@@ -42,6 +44,10 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
   const caption = title.trim() || t.cover.newPlaylist;
+  const captionKey = JSON.stringify([original, caption, era]);
+  const [captioned, setCaptioned] = useState(() =>
+    saved?.mode === 'upload' && saved.original ? { key: JSON.stringify([saved.original, caption, era]), image: saved.image } : undefined);
+  const upload = !withText ? original : captioned?.key === captionKey ? captioned.image : undefined;
 
   useEffect(() => {
     setAuto(undefined);
@@ -76,14 +82,27 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
     };
   }, [mode, photo, caption, era]);
 
+  useEffect(() => {
+    if (mode !== 'upload' || !withText || !original || captioned?.key === captionKey) return;
+    let cancelled = false;
+    renderCover([original], caption, era).then(
+      (image) => !cancelled && (setCaptioned({ key: captionKey, image }), setError('')),
+      (e: Error) => !cancelled && setError(e.message),
+    );
+    return () => void (cancelled = true);
+  }, [mode, withText, original, caption, era, captionKey, captioned]);
+
   const kept = saved?.mode === mode ? saved.image : undefined;
   const image = mode === 'auto' ? auto : mode === 'photo' ? photoImage ?? (photo ? undefined : kept) : mode === 'upload' ? upload : undefined;
-  const busy = mode === 'auto' ? !auto && !error && !failed : mode !== 'current' && working;
+  // The text waits for the tracks, which the period may come from.
+  const captioning = mode === 'upload' && withText && Boolean(original) && !error && (!upload || (!tracks && !failed));
+  const busy = mode === 'auto' ? !auto && !error && !failed : mode !== 'current' && (working || captioning);
   const credit = mode !== 'photo' ? undefined : photo?.page ?? saved?.credit;
 
   useEffect(() => {
-    onChange({ busy, cover: mode !== 'current' && image && !busy ? { mode, image, credit } : undefined });
-  }, [mode, image, busy, credit, onChange]);
+    const clean = mode === 'upload' && withText ? original : undefined;
+    onChange({ busy, cover: mode !== 'current' && image && !busy ? { mode, image, credit, original: clean } : undefined });
+  }, [mode, image, busy, credit, withText, original, onChange]);
 
   const search = useCallback(async () => {
     const turn = ++latestSearch.current;
@@ -113,7 +132,7 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
     setWorking(true);
     setError('');
     try {
-      setUpload(await renderUpload(file));
+      setOriginal(await renderUpload(file));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -217,9 +236,13 @@ export function CoverPicker({ saved, title, era, tracks, failed, suggestion, art
                 if (file) void choose(file);
               }}
             />
-            <button type="button" className="btn" onClick={() => (setUpload(undefined), setMode('auto'))}>
+            <button type="button" className="btn" onClick={() => (setOriginal(undefined), setMode('auto'))}>
               {t.cover.backToAuto}
             </button>
+            <label className="flex basis-full items-center gap-2 text-sm">
+              <input type="checkbox" checked={withText} onChange={(e) => (setTextChoice(e.target.checked), setError(''))} />
+              {t.cover.showText}
+            </label>
             <p className="basis-full text-xs text-neutral-500">{t.cover.pasteNote}</p>
           </div>
         )}

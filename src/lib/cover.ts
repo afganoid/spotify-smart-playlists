@@ -20,6 +20,8 @@ export interface Cover {
   mode: CoverMode;
   /** JPEG data URL. */
   image: string;
+  /** An uploaded image as it was before the text was drawn on it; absent when `image` has no text. */
+  original?: string;
   /** Page of the photo used, where its author and license are. */
   credit?: string;
   /** Spotify playlist that already has this image. */
@@ -71,8 +73,19 @@ export const readCover = (listId: string) =>
 
 export function writeCover(listId: string, cover: Cover) {
   const old = readCover(listId);
-  save(key(listId), { ...cover, uploadedTo: old?.image === cover.image ? old.uploadedTo : undefined });
+  const next = { ...cover, uploadedTo: old?.image === cover.image ? old.uploadedTo : undefined };
+  try {
+    save(key(listId), next);
+  } catch (error) {
+    if (!next.original) throw error;
+    // No room for both: the cover matters more than being able to redraw its text.
+    save(key(listId), { ...next, original: undefined });
+  }
 }
+
+/** A new upload gets the text; a saved one stays as it was saved. */
+export const textByDefault = (saved: Cover | null, original: string | undefined) =>
+  saved?.mode !== 'upload' || original !== (saved.original ?? saved.image) || Boolean(saved.original);
 
 export const removeCover = (listId: string) => localStorage.removeItem(`ssp.${key(listId)}`);
 

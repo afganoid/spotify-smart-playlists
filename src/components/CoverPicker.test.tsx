@@ -20,3 +20,21 @@ describe('CoverPicker photo search', () => {
     expect(render('', '')).not.toContain('google.com');
   });
 });
+
+describe('CoverPicker uploaded image', () => {
+  const upload = (original?: string) =>
+    renderToStaticMarkup(
+      <CoverPicker saved={{ mode: 'upload', image: 'data:image/jpeg;base64,shown', original }} title="Mis temas" era="80s" tracks={[]}
+        failed={false} suggestion="" artistImage={undefined} onChange={() => {}} />,
+    );
+
+  it('shows a saved cover as it was saved, with the text toggle matching it', () => {
+    const withText = upload('data:image/jpeg;base64,clean');
+    expect(withText).toContain('<input type="checkbox" checked=""/>Mostrar texto sobre la imagen');
+    expect(withText).toContain('src="data:image/jpeg;base64,shown"');
+
+    const without = upload();
+    expect(without).toContain('<input type="checkbox"/>Mostrar texto sobre la imagen');
+    expect(without).toContain('src="data:image/jpeg;base64,shown"');
+  });
+});

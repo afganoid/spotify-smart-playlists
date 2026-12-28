@@ -75,6 +75,8 @@ leer y cambiar las reglas de esa cuenta. Para usar otro proyecto, definí `VITE_
   (queda solo en el navegador). Revisa la licencia de cada imagen antes de compartirla; las tapas de iTunes tienen derechos.
 - «Buscar en Google Imágenes» abre Google en otra pestaña. Cualquier imagen copiada («Copiar imagen») se puede pegar
   en el editor con Ctrl+V / Cmd+V para usarla de portada.
+- Las imágenes subidas o pegadas llevan el nombre y el período de la lista, como las fotos buscadas. Se puede quitar
+  con «Mostrar texto sobre la imagen».
 - No se copian archivos locales ni episodios.
 
 ## Publicación
