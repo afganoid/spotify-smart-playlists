@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PlaylistInfo, SmartPlaylist } from '../lib/types';
 import { LIKED_ID } from '../lib/types';
 import { lang, t } from '../lib/i18n';
@@ -54,10 +54,17 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
   };
   const listsId = useId();
   const toggleButton = useRef<HTMLButtonElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const lists = useRef<HTMLDivElement>(null);
+  // Opened from further down the page, the lists would be out of sight above.
+  useEffect(() => {
+    if (expanded && lists.current!.getBoundingClientRect().top < bar.current!.getBoundingClientRect().bottom) lists.current!.scrollIntoView();
+  }, [expanded]);
   const choose = (action: () => void) => {
     setExpanded(false);
-    if (expanded && toggleButton.current?.getClientRects().length) {
-      toggleButton.current.focus({ preventScroll: true });
+    // Only where the page itself scrolls: the toggle is shown there alone.
+    if (toggleButton.current?.getClientRects().length) {
+      if (expanded) toggleButton.current.focus({ preventScroll: true });
       if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
     }
     action();
@@ -65,7 +72,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
   const item = (kind: 'source' | 'smart', id: string, icon: string, name: string, count?: number, failed?: boolean) => (
     <li key={id} className="group relative flex items-center gap-1">
       <button
-        className={`flex min-w-0 flex-1 scroll-mt-24 lg:scroll-mt-32 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm max-lg:min-h-11 ${
+        className={`flex min-w-0 flex-1 max-lg:scroll-mt-[calc(var(--header-h,0px)+7rem)] lg:scroll-mt-32 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm max-lg:min-h-11 ${
           selection?.kind === kind && selection.id === id ? 'bg-accent/20 text-white' : 'group-hover:bg-raised'
         }`}
         onClick={() => choose(() => onSelect({ kind, id }))}
@@ -102,7 +109,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
     </li>
   );
   const section = (title: string, order: Order, setOrder: (order: Order) => void) => (
-    <div className="sticky top-0 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 lg:top-23">
+    <div className="sticky top-0 z-[5] -mx-3 flex items-center gap-1 bg-panel px-3 py-1 max-lg:top-[calc(var(--header-h,0px)+4.25rem)] lg:top-23">
       <h2 className="min-w-0 flex-1 px-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
       <span className="relative flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs text-neutral-400 hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent max-lg:h-11 max-lg:min-w-11">
         <span aria-hidden="true">{ORDERS[order][0]}</span>
@@ -127,16 +134,22 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
   const searching = Boolean(normalize(query));
 
   return (
-    <nav className="relative shrink-0 overflow-y-auto max-lg:overflow-visible border-b border-line bg-panel p-3 lg:w-64 lg:border-r lg:border-b-0">
-      <div className="flex gap-2 lg:hidden">
-        <button ref={toggleButton} className="btn flex-1" aria-expanded={expanded} aria-controls={listsId} onClick={() => setExpanded(!expanded)}>
-          {t.sidebar.lists} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-        </button>
-        <button className="btn-primary flex-1" onClick={() => choose(onNew)} disabled={!canCreate}>
-          {t.sidebar.newList}
-        </button>
+    <nav className="max-lg:contents relative shrink-0 overflow-y-auto max-lg:overflow-visible border-b border-line bg-panel p-3 lg:w-64 lg:border-r lg:border-b-0">
+      <div ref={bar} className="sticky top-[var(--header-h,0px)] z-[24] flex h-17 shrink-0 flex-col justify-center border-b border-line bg-panel px-3 lg:hidden">
+        <div className="flex gap-2 lg:hidden">
+          <button ref={toggleButton} className="btn flex-1" aria-expanded={expanded} aria-controls={listsId} onClick={() => setExpanded(!expanded)}>
+            {t.sidebar.lists} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+          </button>
+          <button className="btn-primary flex-1" onClick={() => choose(onNew)} disabled={!canCreate}>
+            {t.sidebar.newList}
+          </button>
+        </div>
       </div>
-      <div id={listsId} className={`space-y-5 max-lg:pt-3 ${expanded ? '' : 'max-lg:hidden'}`}>
+      <div
+        ref={lists}
+        id={listsId}
+        className={`space-y-5 max-lg:scroll-mt-[calc(var(--header-h,0px)+4.25rem)] max-lg:border-b max-lg:border-line max-lg:bg-panel max-lg:p-3 ${expanded ? '' : 'max-lg:hidden'}`}
+      >
         <div className="sticky -top-3 z-10 -mx-3 -mt-3 !mb-0 flex h-15 items-center bg-panel px-3 max-lg:hidden">
             <button className="btn-primary w-full" onClick={() => choose(onNew)} disabled={!canCreate}>
               {t.sidebar.newList}

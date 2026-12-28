@@ -105,6 +105,13 @@ describe('sidebar', () => {
     expect(html).not.toContain('<li');
   });
 
+  it('sticks the stacked buttons under the header, leaving the desktop column alone', () => {
+    const html = render();
+    expect(html).toMatch(/<nav class="max-lg:contents [^"]*lg:w-64/);
+    expect(html).toMatch(/<div class="sticky top-\[var\(--header-h,0px\)\] [^"]*bg-panel[^"]*lg:hidden"><div class="flex gap-2 lg:hidden">/);
+    expect(html.match(/max-lg:top-\[calc\(var\(--header-h,0px\)\+4\.25rem\)\]/g)).toHaveLength(2);
+  });
+
   it('puts the trash can over the count, which hides on hover', () => {
     const html = render(() => {});
     expect(html.match(/group-hover:invisible/g)).toHaveLength(2);
