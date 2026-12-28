@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  activeSources, compressJpeg, eraLabel, googleImagesUrl, pastedImage, MAX_COVER_BYTES, pageOf, pickArtwork, readCover, searchPhotos, suggestedSearch, uploadCovers, writeCover,
+  activeSources, compressJpeg, eraLabel, googleImagesUrl, pastedImage, MAX_COVER_BYTES, pageOf, pickArtwork, readCover, searchPhotos, suggestedSearch, textByDefault, uploadCovers, writeCover,
 } from './cover';
 import { SpotifyError } from './errors';
 import { createSpotifyProvider, toTrack } from './spotify';
@@ -188,5 +188,28 @@ describe('cover upload', () => {
     await uploadCovers([list], { uploadCover }, 'new', attempted);
     expect(uploadCover).toHaveBeenCalledTimes(2);
     expect(readCover('l')?.uploadedTo).toBeUndefined();
+  });
+});
+
+describe('text on uploaded images', () => {
+  const saved = { mode: 'upload' as const, image: jpeg(10) };
+
+  it('is on for every new upload, and as saved for the saved one', () => {
+    expect(textByDefault(null, jpeg(1))).toBe(true);
+    expect(textByDefault({ mode: 'auto', image: jpeg(10) }, jpeg(1))).toBe(true);
+    expect(textByDefault(saved, jpeg(1))).toBe(true);
+    expect(textByDefault(saved, saved.image)).toBe(false);
+    expect(textByDefault({ ...saved, original: jpeg(2) }, jpeg(2))).toBe(true);
+  });
+
+  it('keeps the cover without its original when both do not fit', () => {
+    const { setItem } = localStorage;
+    localStorage.setItem = (k, v) => {
+      if (v.length > 200) throw new Error('QuotaExceededError');
+      setItem(k, v);
+    };
+    writeCover('l', { ...saved, image: jpeg(50), original: jpeg(500) });
+    expect(readCover('l')).toEqual({ mode: 'upload', image: jpeg(50) });
+    expect(() => writeCover('l', { ...saved, image: jpeg(500) })).toThrow('Quota');
   });
 });

@@ -291,6 +291,7 @@ export const es: Messages = {
     search: 'Buscar',
     google: 'Buscar en Google Imágenes',
     googleNote: 'En Google: clic derecho en la imagen → «Copiar imagen», y pegala acá con Ctrl+V (Cmd+V en Mac).',
+    showText: 'Mostrar texto sobre la imagen',
     pasteNote: 'También podés pegar una imagen copiada con Ctrl+V (Cmd+V en Mac).',
     licence: 'Cada imagen tiene su autor y licencia.',
     seeLicence: 'Ver la de esta foto',

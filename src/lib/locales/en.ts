@@ -289,6 +289,7 @@ export const en = {
     search: 'Search',
     google: 'Search Google Images',
     googleNote: 'On Google: right-click the image → “Copy image”, then paste it here with Ctrl+V (Cmd+V on Mac).',
+    showText: 'Show text on image',
     pasteNote: 'You can also paste a copied image with Ctrl+V (Cmd+V on Mac).',
     licence: 'Each image has its own author and licence.',
     seeLicence: 'See this photo’s',
