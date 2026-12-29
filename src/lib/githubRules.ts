@@ -3,7 +3,7 @@ import { load, save } from './storage';
 import type { SmartPlaylist } from './types';
 import { t } from './i18n';
 
-export const DEFAULT_REPO = 'doliaku/spotify-smart-playlists';
+export const DEFAULT_REPO = 'afganoid/spotify-smart-playlists';
 export const DEFAULT_BRANCH = 'main';
 export const NEW_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 const FILE = 'smart-playlists.json';

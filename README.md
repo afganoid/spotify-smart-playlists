@@ -99,18 +99,18 @@ una vez para conceder `user-read-recently-played`. En GitHub Actions, reemplazá
 
 ### GitHub Pages + GitHub Actions
 
-El sitio de este repositorio se publicará en **https://doliaku.github.io/spotify-smart-playlists/**.
+El sitio de este repositorio se publicará en **https://afganoid.github.io/spotify-smart-playlists/**.
 No necesita un servidor: la sesión y las reglas de la app se guardan en el navegador, y GitHub Actions puede
 sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
 
-1. En [Settings → General](https://github.com/doliaku/spotify-smart-playlists/settings#danger-zone), si usás
+1. En [Settings → General](https://github.com/afganoid/spotify-smart-playlists/settings#danger-zone), si usás
    GitHub Free, el repositorio debe ser público para usar Pages. Antes de cambiar la visibilidad, revisá el
    contenido y el historial: el código y los archivos del repositorio serán públicos. En
-   [Settings → Pages](https://github.com/doliaku/spotify-smart-playlists/settings/pages), seleccioná **GitHub Actions**
-   como fuente. Ejecutá [Deploy GitHub Pages](https://github.com/doliaku/spotify-smart-playlists/actions/workflows/deploy-pages.yml)
+   [Settings → Pages](https://github.com/afganoid/spotify-smart-playlists/settings/pages), seleccioná **GitHub Actions**
+   como fuente. Ejecutá [Deploy GitHub Pages](https://github.com/afganoid/spotify-smart-playlists/actions/workflows/deploy-pages.yml)
    sobre `main` si el despliegue del merge no se ejecutó.
 2. En tu [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), guardá exactamente
-   `https://doliaku.github.io/spotify-smart-playlists/callback` en **Redirect URIs**. Abrí el sitio, elegí
+   `https://afganoid.github.io/spotify-smart-playlists/callback` en **Redirect URIs**. Abrí el sitio, elegí
    **Conectar con Spotify** e ingresá el Client ID de esa misma app. Si el repositorio tiene el secreto
    `SPOTIFY_CLIENT_ID` al publicar, el sitio lo incluye y conecta con un clic (**Usar otro Client ID** permite usar
    otra app). El Client ID queda visible en el sitio publicado; no es una contraseña.
@@ -130,11 +130,11 @@ sincronizar una copia de las reglas cada 30 minutos aunque la app esté cerrada.
    reglas hace un commit de `smart-playlists.json` en `main`, y la app lee el archivo de GitHub al cargar y en cada
    sincronización, así que los cambios (incluidos los borrados) llegan a los otros navegadores que tengan un token.
    Las listas nuevas se guardan cuando ya tienen su playlist en Spotify.
-4. En [Settings → Secrets and variables → Actions](https://github.com/doliaku/spotify-smart-playlists/settings/secrets/actions),
+4. En [Settings → Secrets and variables → Actions](https://github.com/afganoid/spotify-smart-playlists/settings/secrets/actions),
    creá dos **repository secrets**: `SPOTIFY_CLIENT_ID` con tu Client ID y `SPOTIFY_REFRESH_TOKEN` con lo que copia
    **Copiar token de renovación** (en **☰ → Avanzado**; **Copiar Client ID** copia el otro valor). No pegues el token en el JSON, el historial ni en un comentario.
-5. Verificá que [GitHub Actions](https://github.com/doliaku/spotify-smart-playlists/settings/actions) esté habilitado y
-   ejecutá [Sync Spotify playlists](https://github.com/doliaku/spotify-smart-playlists/actions/workflows/sync-playlists.yml)
+5. Verificá que [GitHub Actions](https://github.com/afganoid/spotify-smart-playlists/settings/actions) esté habilitado y
+   ejecutá [Sync Spotify playlists](https://github.com/afganoid/spotify-smart-playlists/actions/workflows/sync-playlists.yml)
    con **Run workflow** sobre `main`. Los próximos intentos se programan a los minutos 0 y 30 de cada hora (UTC);
    GitHub puede retrasarlos. Si Spotify rechaza el token, reconectá la cuenta y reemplazá el secreto con el nuevo.
    Para detener la sincronización al desconectar del navegador, deshabilitá también el workflow o eliminá el secreto.

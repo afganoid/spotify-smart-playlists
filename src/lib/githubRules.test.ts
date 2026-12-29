@@ -182,7 +182,7 @@ describe('the token dialog', () => {
     expect(dialog()).toContain(NEW_TOKEN_URL);
     expect(dialog()).not.toContain('Quitar token');
     saveGithubConfig({ token: ' pat ', repo: ' ', branch: '', account: 'u' });
-    expect(getGithubConfig()).toEqual({ token: 'pat', repo: 'doliaku/spotify-smart-playlists', branch: 'main', account: 'u' });
+    expect(getGithubConfig()).toEqual({ token: 'pat', repo: 'afganoid/spotify-smart-playlists', branch: 'main', account: 'u' });
     expect(dialog()).toContain('Quitar token');
     expect(dialog()).not.toContain('value="pat"');
     clearGithubConfig();
