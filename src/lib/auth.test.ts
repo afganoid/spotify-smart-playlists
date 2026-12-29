@@ -49,7 +49,7 @@ describe('GitHub Pages mode', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_STATIC_MODE', 'true');
     vi.stubEnv('BASE_URL', '/spotify-smart-playlists/');
-    vi.stubGlobal('window', { location: { origin: 'https://doliaku.github.io', assign: vi.fn() } });
+    vi.stubGlobal('window', { location: { origin: 'https://afganoid.github.io', assign: vi.fn() } });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -61,7 +61,7 @@ describe('GitHub Pages mode', () => {
   it('exchanges PKCE under the project base and stores tokens without contacting the app server', async () => {
     await startLogin(clientId);
     const authorization = new URL(vi.mocked(window.location.assign).mock.calls[0][0] as string);
-    const uri = 'https://doliaku.github.io/spotify-smart-playlists/callback';
+    const uri = 'https://afganoid.github.io/spotify-smart-playlists/callback';
     expect(redirectUri()).toBe(uri);
     expect(authorization.searchParams.get('redirect_uri')).toBe(uri);
     expect(authorization.searchParams.get('scope')?.split(' ')).toContain('user-read-recently-played');

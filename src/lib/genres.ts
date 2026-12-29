@@ -4,7 +4,7 @@ import { t } from './i18n';
 
 // Spotify no longer sends artist genres, and never sent their country, so both come from MusicBrainz.
 const API = 'https://musicbrainz.org/ws/2';
-const USER_AGENT = 'spotify-smart-playlists/1.0 (https://github.com/doliaku/spotify-smart-playlists)';
+const USER_AGENT = 'spotify-smart-playlists/1.0 (https://github.com/afganoid/spotify-smart-playlists)';
 const ATTEMPTS = 15;
 // More than this and the minor tags muddy genre rules.
 const MAX_GENRES = 2;
