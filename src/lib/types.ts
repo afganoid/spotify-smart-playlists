@@ -73,7 +73,7 @@ export interface Criteria {
 
 export const LIKED_ID = 'liked';
 
-export const MAX_SOURCES = 3;
+export const MAX_SOURCES = 10;
 
 export interface SmartPlaylist extends Criteria {
   id: string;

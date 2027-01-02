@@ -177,6 +177,7 @@ export const en = {
   },
   topRanges: { short_term: 'Last 4 weeks', medium_term: 'Last 6 months', long_term: 'All time' },
   describe: {
+    all: 'All tracks',
     and: ' and ',
     or: ' or ',
     between: (from: string, to: string | undefined) => `${from} and ${to}`,
@@ -184,6 +185,7 @@ export const en = {
     max: (limit: number, unit: string) => `max. ${limit} ${unit}`,
   },
   rules: {
+    noRules: 'No rules: includes all tracks from the source lists.',
     countryPlaceholder: 'Argentina, United States, AR…',
     hints: {
       year: 'Type the year with 4 digits.',

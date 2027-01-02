@@ -96,7 +96,7 @@ async function syncOne(
   if (list.targetId && sourceIds(list).includes(list.targetId)) {
     throw new Error(t.errors.selfSource);
   }
-  if (list.rules.length === 0 || !list.rules.every(isRuleComplete)) {
+  if (!list.rules.every(isRuleComplete)) {
     throw new Error(t.errors.incompleteRules);
   }
   const target = list.targetId ? playlists.get(list.targetId) : undefined;

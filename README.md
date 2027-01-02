@@ -1,8 +1,9 @@
 # spotify-smart-playlists
 
-Playlists inteligentes para Spotify, al estilo del viejo iTunes: eliges de una a tres listas origen ("Canciones que te gustan" o
+Playlists inteligentes para Spotify, al estilo del viejo iTunes: eliges de una a diez listas origen ("Canciones que te gustan" o
 cualquier playlist; un tema repetido entre ellas entra una sola vez), defines reglas (artista, género, país del artista, año/época, título, álbum, duración, fecha agregado, tus más escuchados, con grupos
-“todas/cualquiera” anidados, orden y límite por temas, minutos u horas) y la app mantiene en tu cuenta una
+“todas/cualquiera” anidados, orden y límite por temas, minutos u horas) —o ninguna, para combinar las listas
+tal cual, incluidas otras inteligentes— y la app mantiene en tu cuenta una
 playlist que se actualiza sola.
 
 ## Uso

@@ -69,8 +69,9 @@ describe('evaluate', () => {
     expect(evaluate([tracks[0], tracks[0]], criteria({ rules }))).toHaveLength(1);
   });
 
-  it('matches nothing without rules', () => {
-    expect(evaluate(tracks, criteria({ match: 'all' }))).toEqual([]);
+  it('matches everything without rules', () => {
+    expect(evaluate(tracks, criteria({ match: 'all' }))).toHaveLength(evaluate(tracks, criteria({ match: 'any' })).length);
+    expect(evaluate(tracks, criteria({ match: 'any' })).length).toBeGreaterThan(0);
   });
 });
 

@@ -126,26 +126,30 @@ export function RuleList({ match, rules, withPopularity, nested, onChange }: Pro
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {t.rules.matching}
-        <span>
-          <select
-            className="field"
-            aria-label={nested ? t.rules.combineGroup : t.rules.combine}
-            value={match}
-            onChange={(e) => onChange({ match: e.target.value as RuleGroup['match'] })}
-          >
-            <option value="all">{t.rules.all}</option>
-            <option value="any">{t.rules.any}</option>
-          </select>:
-        </span>
-      </div>
+      {!nested && !rules.length ? (
+        <p className="text-sm text-neutral-400">{t.rules.noRules}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {t.rules.matching}
+          <span>
+            <select
+              className="field"
+              aria-label={nested ? t.rules.combineGroup : t.rules.combine}
+              value={match}
+              onChange={(e) => onChange({ match: e.target.value as RuleGroup['match'] })}
+            >
+              <option value="all">{t.rules.all}</option>
+              <option value="any">{t.rules.any}</option>
+            </select>:
+          </span>
+        </div>
+      )}
 
       {rules.map((rule) =>
         'rules' in rule ? (
           <div key={rule.id} role="group" aria-label={t.rules.group} className="space-y-2 rounded-lg border border-line p-3 max-sm:p-2">
             <RuleList match={rule.match} rules={rule.rules} withPopularity={withPopularity} nested onChange={(patch) => replace({ ...rule, ...patch })} />
-            <button type="button" className="btn" disabled={!nested && rules.length === 1} onClick={() => remove(rule.id)}>
+            <button type="button" className="btn" onClick={() => remove(rule.id)}>
               {t.rules.removeGroup}
             </button>
           </div>
@@ -154,7 +158,7 @@ export function RuleList({ match, rules, withPopularity, nested, onChange }: Pro
             key={rule.id}
             rule={rule}
             withPopularity={withPopularity}
-            removable={rules.length > 1}
+            removable={!nested || rules.length > 1}
             onChange={replace}
             onRemove={() => remove(rule.id)}
           />
