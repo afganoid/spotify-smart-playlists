@@ -166,6 +166,19 @@ describe('RuleBuilder on an existing playlist', () => {
     expect(/<ul[^>]*role="listbox" aria-label="Lista origen"[^>]*>(.*?)<\/ul>/.exec(page)![1]).toContain('data-value="fed"');
   });
 
+  it('offers to keep tracks on a new playlist only when combining, unticked', () => {
+    const merged = { ...fed, id: 'n', sourceId: LIKED_ID, targetId: undefined, rules: [] };
+    const page = html({ initial: merged });
+    expect(page).toMatch(/<input type="checkbox" class="mt-1"\/>Mantener los temas/);
+    expect(page).toContain('La playlist copia a las listas origen');
+    expect(page).toContain('aria-label="¿Qué hace mantener los temas?"');
+    expect(page).toMatch(/role="tooltip"[^>]*>Lo que ya está en esta playlist se queda/);
+    expect(page).not.toContain('El nombre de arriba');
+    expect(page).not.toContain('Portada actual');
+    expect(html({ initial: { ...merged, keepExistingTracks: true } })).toContain('lo que se saque de ellas queda');
+    expect(html({ initial: { ...merged, rules: fed.rules } })).not.toMatch(/Mantener los temas|role="tooltip"/);
+  });
+
   it('warns when the playlist is going to be mirrored', () => {
     const page = html({ initial: { ...fed, id: 's', sourceId: LIKED_ID, targetId: 'mine', keepExistingTracks: false } });
     expect(page).toContain('Se quitarán de la playlist');
