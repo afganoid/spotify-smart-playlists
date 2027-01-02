@@ -92,6 +92,9 @@ export interface SmartPlaylist extends Criteria {
   error?: string;
 }
 
+/** Without rules, a smart playlist is just its source lists put together. */
+export const isMergedPlaylist = ({ rules }: Pick<SmartPlaylist, 'rules'>) => rules.length === 0;
+
 /** Every list a smart playlist reads, in the order chosen. */
 export const sourceIds = ({ sourceId, extraSourceIds = [] }: Pick<SmartPlaylist, 'sourceId' | 'extraSourceIds'>) =>
   [...new Set([sourceId, ...extraSourceIds])];

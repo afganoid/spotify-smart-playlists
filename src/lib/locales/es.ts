@@ -178,6 +178,11 @@ export const es: Messages = {
     random: 'Al azar',
   },
   topRanges: { short_term: 'Últimas 4 semanas', medium_term: 'Últimos 6 meses', long_term: 'De siempre' },
+  merged: {
+    badge: 'Combinada',
+    toggle: 'Combinar listas sin reglas (incluir todos los temas)',
+    note: 'Se combinan todos los temas de las listas origen elegidas, cada uno una sola vez.',
+  },
   describe: {
     all: 'Todos los temas',
     and: ' y ',
@@ -187,7 +192,6 @@ export const es: Messages = {
     max: (limit, unit) => `máx. ${limit} ${unit}`,
   },
   rules: {
-    noRules: 'Sin reglas: incluye todos los temas de las listas origen.',
     countryPlaceholder: 'Argentina, Estados Unidos, AR…',
     hints: {
       year: 'Escribe el año con 4 dígitos.',

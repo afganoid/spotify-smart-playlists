@@ -176,6 +176,11 @@ export const en = {
     random: 'Random',
   },
   topRanges: { short_term: 'Last 4 weeks', medium_term: 'Last 6 months', long_term: 'All time' },
+  merged: {
+    badge: 'Merged',
+    toggle: 'Combine lists without rules (include all tracks)',
+    note: 'Every track from the selected source lists is combined, each one once.',
+  },
   describe: {
     all: 'All tracks',
     and: ' and ',
@@ -185,7 +190,6 @@ export const en = {
     max: (limit: number, unit: string) => `max. ${limit} ${unit}`,
   },
   rules: {
-    noRules: 'No rules: includes all tracks from the source lists.',
     countryPlaceholder: 'Argentina, United States, AR…',
     hints: {
       year: 'Type the year with 4 digits.',

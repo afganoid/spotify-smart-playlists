@@ -126,24 +126,20 @@ export function RuleList({ match, rules, withPopularity, nested, onChange }: Pro
 
   return (
     <div className="space-y-3">
-      {!nested && !rules.length ? (
-        <p className="text-sm text-neutral-400">{t.rules.noRules}</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {t.rules.matching}
-          <span>
-            <select
-              className="field"
-              aria-label={nested ? t.rules.combineGroup : t.rules.combine}
-              value={match}
-              onChange={(e) => onChange({ match: e.target.value as RuleGroup['match'] })}
-            >
-              <option value="all">{t.rules.all}</option>
-              <option value="any">{t.rules.any}</option>
-            </select>:
-          </span>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {t.rules.matching}
+        <span>
+          <select
+            className="field"
+            aria-label={nested ? t.rules.combineGroup : t.rules.combine}
+            value={match}
+            onChange={(e) => onChange({ match: e.target.value as RuleGroup['match'] })}
+          >
+            <option value="all">{t.rules.all}</option>
+            <option value="any">{t.rules.any}</option>
+          </select>:
+        </span>
+      </div>
 
       {rules.map((rule) =>
         'rules' in rule ? (
