@@ -79,22 +79,43 @@ describe('RuleBuilder several sources', () => {
     expect(html(undefined, sources.slice(0, 1))).not.toContain('+ Agregar lista origen');
   });
 
-  it('stops at three, disables the lists already chosen and lets extras be removed', () => {
-    const full = html(['b', 'c']);
+  it('stops at ten, disables the lists already chosen and lets extras be removed', () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ id: `s${i}`, name: `Lista ${i}`, total: 1 }));
+    const pick = (count: number) =>
+      html(many.slice(1, count).map((s) => s.id), [{ id: 'a', name: 'Lista a', total: 1 }, ...many.slice(1)]);
+    expect(pick(9)).toContain('+ Agregar lista origen');
+    const full = pick(10);
+    expect(full.match(/role="combobox"/g)).toHaveLength(10);
     expect(full).not.toContain('+ Agregar lista origen');
-    expect(full).toContain('aria-label="Quitar lista origen 2"');
-    expect(full).toContain('aria-label="Quitar lista origen 3"');
-    // Each selector offers its own list and not the ones taken by the other two.
+    expect(full).toContain('aria-label="Quitar lista origen 10"');
+    // Each selector offers its own list and not the ones taken by the other nine.
     const off = (id: string) => full.match(new RegExp(`data-value="${id}" aria-selected="false" aria-disabled="true"`, 'g'));
-    expect(off('b')).toHaveLength(2);
-    expect(full.match(/data-value="b" aria-selected="true" class/g)).toHaveLength(1);
-    expect(off('d')).toBeNull();
+    expect(off('s1')).toHaveLength(9);
+    expect(full.match(/data-value="s1" aria-selected="true" class/g)).toHaveLength(1);
+    expect(off('s10')).toBeNull();
   });
 
   it('asks for a new list when an extra one disappeared', () => {
     const missing = html(['gone']);
     expect(missing).toMatch(/aria-invalid="true"[^>]*placeholder="Elige una lista"[^>]*value=""/);
     expect(missing).toContain('Elige una lista origen para guardarla.');
+  });
+});
+
+describe('RuleBuilder without rules', () => {
+  it('can be saved, and says that every track is included', () => {
+    const html = render(LIKED_ID, { rules: [] });
+    expect(html).toContain('Sin reglas: incluye todos los temas de las listas origen.');
+    expect(html).not.toContain('aria-label="Combinar reglas"');
+    expect(html).toMatch(/<button class="btn-primary">/);
+    expect(html).toContain('+ Agregar regla');
+  });
+
+  it('lets the last rule be removed, but not a group be left with none', () => {
+    const rule = { id: 'r', field: 'artist', op: 'contains', value: '' } as const;
+    const remove = /<button type="button" class="btn max-sm:shrink-0"[^>]*>/g;
+    expect(render(LIKED_ID, { rules: [rule] }).match(remove)![0]).not.toContain('disabled');
+    expect(render(LIKED_ID, { rules: [{ id: 'g', match: 'any', rules: [rule] }] }).match(remove)![0]).toContain('disabled');
   });
 });
 

@@ -44,5 +44,5 @@ export function describeCriteria({ match, rules, sort, limit, limitUnit = 'track
     sort !== 'source' && t.describe.order(SORT_LABELS[sort]),
     limit && t.describe.max(limit, LIMIT_UNITS[limitUnit]),
   ].filter(Boolean);
-  return [describeRules(match, rules), ...extras].join(' · ');
+  return [rules.length ? describeRules(match, rules) : t.describe.all, ...extras].join(' · ');
 }

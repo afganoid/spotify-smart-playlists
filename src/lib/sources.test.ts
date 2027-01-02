@@ -31,9 +31,9 @@ describe('several sources', () => {
     expect(sourceIds({ ...rule, extraSourceIds: ['b', 'a', 'b'] })).toEqual(['a', 'b']);
   });
 
-  it('accepts up to two extra lists', () => {
+  it('accepts up to nine extra lists', () => {
     expect(isList({ ...rule, extraSourceIds: ['b', 'c'] })).toBe(true);
-    for (const extraSourceIds of [['b', 'c', 'd'], 'b', [''], null]) expect(isList({ ...rule, extraSourceIds })).toBeFalsy();
+    for (const extraSourceIds of [['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'], 'b', [''], null]) expect(isList({ ...rule, extraSourceIds })).toBeFalsy();
   });
 
   it('keeps each track once, in its first position, with its latest date', async () => {

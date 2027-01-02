@@ -110,12 +110,15 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
 
   const source = !enriching ? raw : enriched?.from === raw && enriched?.needs === needs ? enriched : null;
   const hasRuleValue = list.rules.some(hasValue);
-  const complete = list.rules.length > 0 && list.rules.every(isRuleComplete);
+  const complete = list.rules.every(isRuleComplete);
+  // With no rules at all every track matches; rules still being typed match nothing yet.
+  const typing = list.rules.length > 0 && !hasRuleValue;
   const previewError = needed.playCount ? playCountsError ?? source?.error : source?.error;
   const preview = useMemo(() => {
     if (previewError || !source) return [];
     const tracks = needed.playCount && playCounts ? attachPlayCounts(source.tracks, playCounts) : source.tracks;
-    return evaluate(tracks, { ...list, rules: completeRules(list.rules) });
+    const rules = completeRules(list.rules);
+    return list.rules.length && !rules.length ? [] : evaluate(tracks, { ...list, rules });
   }, [source, list, needed.playCount, playCounts, previewError]);
   const artists = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.artists))].sort(), [source]);
   const genres = useMemo(() => [...new Set(source?.tracks.flatMap((t) => t.genres ?? []))].sort(), [source]);
@@ -303,7 +306,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
               ? t.builder.needSource
               : badLimit
                 ? t.builder.badLimit((list.limitUnit ?? 'tracks') === 'tracks')
-              : !hasRuleValue && !list.name.trim()
+              : typing && !list.name.trim()
                 ? t.builder.needAll
                 : complete
                   ? t.builder.needName
@@ -311,17 +314,17 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           </span>
         )}
         <span className="text-sm text-neutral-400" role="status">
-          {previewError ?? (source ? hasRuleValue && t.builder.preview(preview.length, source.tracks.length) : (raw ? t.builder.lookingUp : ids.length > 1 ? t.builder.loadingSources : t.builder.loadingSource))}
+          {previewError ?? (source ? !typing && t.builder.preview(preview.length, source.tracks.length) : (raw ? t.builder.lookingUp : ids.length > 1 ? t.builder.loadingSources : t.builder.loadingSource))}
         </span>
       </div>
-      {(source || !hasRuleValue) && (
+      {(source || typing) && (
         <TrackTable
           tracks={preview}
           provider={provider}
           playCounts={playCounts}
           withPopularity={withPopularity}
           withAdded
-          emptyMessage={hasRuleValue ? undefined : t.builder.typeValue}
+          emptyMessage={typing ? t.builder.typeValue : undefined}
         />
       )}
     </form>

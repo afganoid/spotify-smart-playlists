@@ -269,12 +269,11 @@ export function evaluate(
   { id = '', match, rules, sort, limit, limitUnit }: Criteria & { id?: string },
   now = new Date(),
 ): Track[] {
-  if (rules.length === 0) return [];
   // Songs are merged after matching: a compilation's copy may fail a year or album rule that the original passes.
   const matched = uniqueSongs(
     uniqueTracks(tracks).filter((track) => {
       const test = (rule: RuleNode) => matchesRule(track, rule, now);
-      return match === 'all' ? rules.every(test) : rules.some(test);
+      return match === 'all' || !rules.length ? rules.every(test) : rules.some(test);
     }),
   );
   sortTracks(matched, sort, id);

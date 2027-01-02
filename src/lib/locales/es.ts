@@ -179,6 +179,7 @@ export const es: Messages = {
   },
   topRanges: { short_term: 'Últimas 4 semanas', medium_term: 'Últimos 6 meses', long_term: 'De siempre' },
   describe: {
+    all: 'Todos los temas',
     and: ' y ',
     or: ' o ',
     between: (from, to) => `${from} y ${to}`,
@@ -186,6 +187,7 @@ export const es: Messages = {
     max: (limit, unit) => `máx. ${limit} ${unit}`,
   },
   rules: {
+    noRules: 'Sin reglas: incluye todos los temas de las listas origen.',
     countryPlaceholder: 'Argentina, Estados Unidos, AR…',
     hints: {
       year: 'Escribe el año con 4 dígitos.',
