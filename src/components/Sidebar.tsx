@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { PlaylistInfo, SmartPlaylist } from '../lib/types';
-import { LIKED_ID } from '../lib/types';
+import { isMergedPlaylist, LIKED_ID } from '../lib/types';
 import { lang, t } from '../lib/i18n';
+import { MergedIcon } from './MergedIcon';
 import { normalize } from '../lib/rules';
 
 export type Selection = { kind: 'source' | 'smart'; id: string } | { kind: 'home' };
@@ -69,7 +70,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
     }
     action();
   };
-  const item = (kind: 'source' | 'smart', id: string, icon: string, name: string, count?: number, failed?: boolean) => (
+  const item = (kind: 'source' | 'smart', id: string, icon: ReactNode, name: string, count?: number, failed?: boolean) => (
     <li key={id} className="group relative flex items-center gap-1">
       <button
         className={`flex min-w-0 flex-1 max-lg:scroll-mt-[calc(var(--header-h,0px)+7rem)] lg:scroll-mt-32 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm max-lg:min-h-11 ${
@@ -77,7 +78,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
         }`}
         onClick={() => choose(() => onSelect({ kind, id }))}
       >
-        <span className="w-4 text-center text-accent">{icon}</span>
+        <span className="flex w-4 justify-center text-accent">{icon}</span>
         <span className="min-w-0 flex-1 max-lg:[overflow-wrap:anywhere] lg:truncate">{name}</span>
         {failed && <span title={t.sidebar.syncFailed}>⚠️</span>}
         <span
@@ -186,7 +187,7 @@ export function Sidebar({ sources, smart, selection, canCreate, onSelect, onNew,
         {(!searching || smartShown.length > 0) && (
           <div className="!mt-0 max-lg:!mt-3">
             {section(t.sidebar.smart, smartOrder, setSmartOrder)}
-            <ul>{smartShown.map((s) => item('smart', s.id, '⚙', s.name, s.trackCount, Boolean(s.error)))}</ul>
+            <ul>{smartShown.map((s) => item('smart', s.id, isMergedPlaylist(s) ? <MergedIcon /> : '⚙', s.name, s.trackCount, Boolean(s.error)))}</ul>
           </div>
         )}
         {(!searching || sourcesShown.length > 0) && (

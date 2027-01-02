@@ -3,6 +3,7 @@ import { AddTrackModal } from './components/AddTrackModal';
 import { ConnectModal } from './components/ConnectModal';
 import { useGithubStatus } from './components/GithubModal';
 import { HeaderMenu } from './components/HeaderMenu';
+import { MergedIcon } from './components/MergedIcon';
 import { Home, homeCards } from './components/Home';
 import { HomeButton } from './components/HomeButton';
 import { Logo } from './components/Logo';
@@ -24,7 +25,7 @@ import { createSpotifyProvider } from './lib/spotify';
 import { knownTops } from './lib/genres';
 import { load, save } from './lib/storage';
 import { syncAll, type SyncHooks } from './lib/sync';
-import { LIKED_ID, sourceIds, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
+import { LIKED_ID, isMergedPlaylist, sourceIds, type ModeData, type PlaylistInfo, type SmartPlaylist, type Track } from './lib/types';
 import { ActivityButton } from './components/ActivityButton';
 import { lang, t } from './lib/i18n';
 
@@ -804,9 +805,12 @@ export default function App({ loginError }: { loginError: Error | null }) {
                 {selectedCover && <img src={selectedCover.image} alt={t.app.cover} className="size-20 rounded-md object-cover" />}
                 <div className="min-w-0 flex-1 max-sm:basis-full max-sm:[overflow-wrap:anywhere]">
                   <p className="text-xs uppercase tracking-widest text-neutral-500">
-                    {selected ? `⚙ ${t.app.smartPlaylist}` : t.app.sourceList}
+                    {selected ? `⚙ ${t.app.smartPlaylist}${isMergedPlaylist(selected) ? ` · ${t.merged.badge}` : ''}` : t.app.sourceList}
                   </p>
-                  <h2 className="text-2xl font-bold">{selected?.name ?? source!.name}</h2>
+                  <h2 className="text-2xl font-bold">
+                    {selected && isMergedPlaylist(selected) && <MergedIcon className="mr-2 inline size-6 align-[-0.125em]" />}
+                    {selected?.name ?? source!.name}
+                  </h2>
                   {selected && (
                     <p className="mt-1 text-sm text-neutral-400">
                       {t.app.from} <b>{sourceIds(selected).map(sourceName).join(', ')}</b> · {describeCriteria(selected)}

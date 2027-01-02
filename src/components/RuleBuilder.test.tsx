@@ -105,9 +105,18 @@ describe('RuleBuilder several sources', () => {
 describe('RuleBuilder without rules', () => {
   it('can be saved, and says that every track is included', () => {
     const html = render(LIKED_ID, { rules: [] });
-    expect(html).toContain('Sin reglas: incluye todos los temas de las listas origen.');
+    expect(html).toMatch(/<input type="checkbox"[^>]*checked=""/);
+    expect(html).toContain('Combinar listas sin reglas (incluir todos los temas)');
+    expect(html).toContain('Se combinan todos los temas');
     expect(html).not.toContain('aria-label="Combinar reglas"');
     expect(html).toMatch(/<button class="btn-primary">/);
+    expect(html).not.toContain('+ Agregar regla');
+  });
+
+  it('starts unticked, with the rules on show', () => {
+    const html = render(LIKED_ID);
+    expect(html).toContain('Combinar listas sin reglas');
+    expect(html).not.toMatch(/<input type="checkbox"[^>]*checked=""/);
     expect(html).toContain('+ Agregar regla');
   });
 

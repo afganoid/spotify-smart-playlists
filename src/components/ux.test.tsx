@@ -40,6 +40,19 @@ describe('home', () => {
     expect(render([])).toContain('Nueva playlist inteligente');
   });
 
+  it('marks the merged lists, and only those', () => {
+    const filtered: SmartPlaylist = { ...rule, rules: [{ id: 'x', field: 'artist', op: 'contains', value: 'a' }] };
+    const page = (smart: SmartPlaylist) => [
+      renderToStaticMarkup(<Home cards={homeCards([smart], sources, playlists, () => undefined)} tops={{ genres: [], countries: [] }} canCreate onOpen={() => {}} onNew={() => {}} />),
+      renderToStaticMarkup(<Sidebar smart={[smart]} sources={sources} selection={{ kind: 'home' }} canCreate onSelect={() => {}} onNew={() => {}} />),
+    ];
+    const [home, sidebar] = page(rule);
+    expect(home).toContain('aria-label="Combinada"');
+    expect(home).toContain('>Combinada</span>');
+    expect(sidebar).toContain('aria-label="Combinada"');
+    for (const html of page(filtered)) expect(html).not.toContain('Combinada');
+  });
+
   it('ranks the genres and countries of the artists already looked up', () => {
     const store = { load: () => ({ a: [0, ['rock'], 'AR'], b: [0, ['pop', 'rock'], ''] }) as Record<string, [number, string[], string]>, save() {} };
     expect(knownTops(store)).toEqual({ genres: [['rock', 2], ['pop', 1]], countries: [['AR', 1]] });

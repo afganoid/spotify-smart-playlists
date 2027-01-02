@@ -1,6 +1,7 @@
 import { countryName } from '../lib/countries';
-import { LIKED_ID, type PlaylistInfo, type SmartPlaylist } from '../lib/types';
+import { isMergedPlaylist, LIKED_ID, type PlaylistInfo, type SmartPlaylist } from '../lib/types';
 import { lang, t } from '../lib/i18n';
+import { MergedIcon } from './MergedIcon';
 
 export interface HomeCard {
   kind: 'source' | 'smart';
@@ -9,6 +10,7 @@ export interface HomeCard {
   total?: number;
   image?: string;
   failed?: boolean;
+  merged?: boolean;
 }
 
 export function homeCards(
@@ -21,7 +23,7 @@ export function homeCards(
   return [
     ...smart.map((s): HomeCard => {
       const target = s.targetId ? byId.get(s.targetId) : undefined;
-      return { kind: 'smart', id: s.id, name: s.name, total: s.trackCount ?? target?.total, image: coverOf(s.id) ?? target?.imageUrl, failed: Boolean(s.error) };
+      return { kind: 'smart', id: s.id, name: s.name, total: s.trackCount ?? target?.total, image: coverOf(s.id) ?? target?.imageUrl, failed: Boolean(s.error), merged: isMergedPlaylist(s) };
     }),
     ...sources.map((p): HomeCard => ({ kind: 'source', id: p.id, name: p.name, total: p.total, image: p.imageUrl })),
   ];
@@ -96,13 +98,19 @@ export function Home({ cards, tops, canCreate, onOpen, onNew }: Props) {
                   {card.id === LIKED_ID ? '★' : card.kind === 'smart' ? '⚙' : '♪'}
                 </span>
               )}
-              <span className="font-semibold [overflow-wrap:anywhere]">{card.name}</span>
+              <span className="font-semibold [overflow-wrap:anywhere]">
+                {card.merged && <MergedIcon className="mr-1 inline size-4 align-[-0.125em]" />}
+                {card.name}
+              </span>
               <span className="text-xs text-neutral-500">
                 {card.total === undefined ? t.overview.notSynced : t.overview.trackCount(card.total)}
                 {card.failed && ` · ⚠️ ${t.overview.failed}`}
               </span>
               {card.kind === 'smart' && (
-                <span className="mt-1 self-start rounded-full border border-accent px-2 text-xs text-accent">{t.overview.badge}</span>
+                <span className="mt-1 flex flex-wrap gap-1">
+                  <span className="rounded-full border border-accent px-2 text-xs text-accent">{t.overview.badge}</span>
+                  {card.merged && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-black">{t.merged.badge}</span>}
+                </span>
               )}
             </button>
           </li>

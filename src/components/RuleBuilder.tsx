@@ -6,7 +6,8 @@ import { attachPlayCounts, type PlayHistory } from '../lib/plays';
 import { completeRules, evaluate, isRuleComplete, parseLimit, ruleNeeds } from '../lib/rules';
 import { countryName } from '../lib/countries';
 import { readsFrom, readSources } from '../lib/sync';
-import { MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
+import { isMergedPlaylist, MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
+import { MergedIcon } from './MergedIcon';
 import { CoverPicker, type CoverChoice } from './CoverPicker';
 import { PlaylistCombobox } from './PlaylistCombobox';
 import { newRule, RuleList } from './RuleList';
@@ -61,6 +62,13 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
     const limit = parseLimit(raw, limitUnit);
     setLimitText(limitUnit === 'tracks' && limit ? String(limit) : raw);
     change({ limit, limitUnit });
+  };
+  // Set aside while combining, so that unticking brings them back.
+  const [setAside, setSetAside] = useState<RuleNode[]>([]);
+  const merged = isMergedPlaylist(list);
+  const toggleMerged = (on: boolean) => {
+    if (on) setSetAside(list.rules);
+    change({ rules: on ? [] : setAside.length ? setAside : [newRule()] });
   };
   const ids = sourceIds(list);
   const sourceKey = ids.join();
@@ -215,7 +223,16 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           </div>
         )}
 
-        <RuleList match={list.match} rules={list.rules} withPopularity={withPopularity} onChange={change} />
+        <label className="flex items-start gap-2 border-t border-line pt-4 text-sm">
+          <input type="checkbox" className="mt-1" checked={merged} onChange={(e) => toggleMerged(e.target.checked)} />
+          <MergedIcon className="mt-0.5 size-4" />
+          {t.merged.toggle}
+        </label>
+        {merged ? (
+          <p className="text-sm text-neutral-400">{t.merged.note}</p>
+        ) : (
+          <RuleList match={list.match} rules={list.rules} withPopularity={withPopularity} onChange={change} />
+        )}
         <datalist id="genres">
           {genres.map((g) => (
             <option key={g} value={g} />
