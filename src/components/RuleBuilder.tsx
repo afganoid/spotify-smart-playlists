@@ -7,6 +7,7 @@ import { completeRules, evaluate, isRuleComplete, parseLimit, ruleNeeds } from '
 import { countryName } from '../lib/countries';
 import { readsFrom, readSources } from '../lib/sync';
 import { isMergedPlaylist, MAX_SOURCES, sourceIds, type LimitUnit, type MusicProvider, type PlaylistInfo, type SmartPlaylist, type SortKey, type Track, type RuleNode } from '../lib/types';
+import { HelpTip } from './HelpTip';
 import { MergedIcon } from './MergedIcon';
 import { CoverPicker, type CoverChoice } from './CoverPicker';
 import { PlaylistCombobox } from './PlaylistCombobox';
@@ -68,7 +69,9 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
   const merged = isMergedPlaylist(list);
   const toggleMerged = (on: boolean) => {
     if (on) setSetAside(list.rules);
-    change({ rules: on ? [] : setAside.length ? setAside : [newRule()] });
+    // The choice to keep tracks goes with the box, unless the list had it without combining.
+    const drop = !on && (initial ? initial.keepExistingTracks === undefined : !list.targetId);
+    change({ rules: on ? [] : setAside.length ? setAside : [newRule()], ...(drop && { keepExistingTracks: undefined }) });
   };
   const ids = sourceIds(list);
   const sourceKey = ids.join();
@@ -210,19 +213,6 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
             </select>
           </label>
         )}
-        {onExisting && (
-          <div className="space-y-1">
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={list.keepExistingTracks} onChange={(e) => change({ keepExistingTracks: e.target.checked })} />
-              {t.builder.keepTracks}
-            </label>
-            <p className={`text-xs ${list.keepExistingTracks ? 'text-neutral-500' : 'text-amber-300'}`}>
-              {list.keepExistingTracks ? t.builder.keepNote : t.builder.mirrorNote}{' '}
-              {t.builder.nameNote}
-            </p>
-          </div>
-        )}
-
         <label className="flex items-start gap-2 border-t border-line pt-4 text-sm">
           <input type="checkbox" className="mt-1" checked={merged} onChange={(e) => toggleMerged(e.target.checked)} />
           <MergedIcon className="mt-0.5 size-4" />
@@ -232,6 +222,23 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
           <p className="text-sm text-neutral-400">{t.merged.note}</p>
         ) : (
           <RuleList match={list.match} rules={list.rules} withPopularity={withPopularity} onChange={change} />
+        )}
+        {(merged || onExisting) && (
+          <div className="space-y-1">
+            <div className="relative flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={Boolean(list.keepExistingTracks)} onChange={(e) => change({ keepExistingTracks: e.target.checked })} />
+                {t.builder.keepTracks}
+              </label>
+              <HelpTip label={t.builder.keepHelpLabel} text={t.builder.keepHelp} />
+            </div>
+            <p className={`text-xs ${list.keepExistingTracks || !list.targetId ? 'text-neutral-500' : 'text-amber-300'}`}>
+              {merged
+                ? list.keepExistingTracks ? t.merged.keepNote : t.merged.mirrorNote
+                : list.keepExistingTracks ? t.builder.keepNote : t.builder.mirrorNote}
+              {list.targetId && ` ${t.builder.nameNote}`}
+            </p>
+          </div>
         )}
         <datalist id="genres">
           {genres.map((g) => (
@@ -306,7 +313,7 @@ export function RuleBuilder({ initial, sources, targets = [], attach, smart = []
         failed={Boolean(previewError || paused)}
         suggestion={suggestedSearch(list)}
         artistImage={provider.artistImage}
-        hasCurrent={onExisting}
+        hasCurrent={onExisting && Boolean(list.targetId)}
         onChange={setCover}
       />
 

@@ -180,6 +180,8 @@ export const en = {
     badge: 'Merged',
     toggle: 'Combine lists without rules (include all tracks)',
     note: 'Every track from the selected source lists is combined, each one once.',
+    keepNote: 'Nothing is removed: tracks added to the source lists are added here, and those removed from them stay. With the source list order new ones go at the end; with any other order the whole playlist is reordered (and Spotify resets the date added), unless it has local files or episodes.',
+    mirrorNote: 'The playlist follows the source lists: tracks that are not in any of them are removed from it.',
   },
   describe: {
     all: 'All tracks',
@@ -229,6 +231,8 @@ export const en = {
     addSource: '+ Add source list',
     target: 'Destination',
     newPlaylist: 'Create a new playlist',
+    keepHelpLabel: 'What does keeping the tracks do?',
+    keepHelp: 'What is already in this playlist stays, even if you remove it from the source lists. So you can delete a source list without losing its tracks: sync first, then remove it from the sources here (until then this playlist does not update).',
     keepTracks: 'Keep the tracks it already has (only add new ones)',
     keepNote: 'Nothing is removed: tracks that match the rules are added and, if you remove one by hand and it still matches, it comes back. With the source list order they go at the end; with any other order the whole playlist is reordered (and Spotify resets the date added), unless it has local files or episodes.',
     mirrorNote: 'Tracks that do not match the rules will be removed from the playlist.',

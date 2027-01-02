@@ -182,6 +182,8 @@ export const es: Messages = {
     badge: 'Combinada',
     toggle: 'Combinar listas sin reglas (incluir todos los temas)',
     note: 'Se combinan todos los temas de las listas origen elegidas, cada uno una sola vez.',
+    keepNote: 'No se quita nada: lo que se agregue a las listas origen se suma acá, y lo que se saque de ellas queda. Con el orden de la lista origen los nuevos van al final; con otro orden se reordena toda la playlist (y Spotify reinicia la fecha de agregado), salvo que tenga archivos locales o episodios.',
+    mirrorNote: 'La playlist copia a las listas origen: se quitan de ella los temas que no estén en ninguna.',
   },
   describe: {
     all: 'Todos los temas',
@@ -231,6 +233,8 @@ export const es: Messages = {
     addSource: '+ Agregar lista origen',
     target: 'Destino',
     newPlaylist: 'Crear una playlist nueva',
+    keepHelpLabel: '¿Qué hace mantener los temas?',
+    keepHelp: 'Lo que ya está en esta playlist se queda, aunque lo quites de las listas origen. Así podés borrar una lista origen sin perder sus temas: sincronizá antes y después quitala de los orígenes acá (hasta entonces esta playlist no se actualiza).',
     keepTracks: 'Mantener los temas que ya tiene (solo agregar nuevos)',
     keepNote: 'No se quita nada: se agregan los temas que cumplan las reglas y, si quitás uno a mano y sigue cumpliendo, vuelve. Con el orden de la lista origen van al final; con otro orden se reordena toda la playlist (y Spotify reinicia la fecha de agregado), salvo que tenga archivos locales o episodios.',
     mirrorNote: 'Se quitarán de la playlist los temas que no cumplan las reglas.',
